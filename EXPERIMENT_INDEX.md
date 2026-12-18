@@ -27,6 +27,7 @@
 | E20 | 大邻域搜索与离线重构 | `E20_1_solution.cpp`, `E20_1_report.md` | Beam 宽度 16，已融合 |
 | E21 | 单 GPU 在线专项调度 | `e21_solution.cpp`, `E21_1_solution.cpp`, `e21_report.md` | 已融合，K=1 目标集平均 +0.0320 |
 | E22 | 小规模多 GPU 在线束搜索 | `e22_solution.cpp`, `E22_1_solution.cpp`, `e22_report.md` | 已融合，目标集平均 +0.0115 |
+| E23 | 小规模单 GPU 精确束搜索 | `e23_solution.cpp`, `E23_1_solution.cpp`, `e23_report.md` | 已融合，目标集平均 +0.0130 |
 
 ## 命名规则
 

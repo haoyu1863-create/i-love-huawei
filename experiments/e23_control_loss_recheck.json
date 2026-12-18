@@ -1,0 +1,1368 @@
+{
+  "summary": {
+    "original_losses": 26,
+    "inside_e23_gate": 0,
+    "repetitions": 3,
+    "paired_reruns": 78,
+    "invalid_reruns": 0,
+    "candidate_worse": 17,
+    "candidate_better": 13,
+    "tie": 48,
+    "worst_candidate_seconds": 0.6713703999994323,
+    "over_1s": 0
+  },
+  "cases": [
+    {
+      "group": "control/tree_online_full",
+      "index": 37,
+      "tasks": 28,
+      "gpus": 4,
+      "concurrency": 2,
+      "inside_e23_gate": false,
+      "runs": [
+        {
+          "current": {
+            "value": 6685,
+            "valid": true,
+            "seconds": 0.5307743999874219,
+            "errors": []
+          },
+          "candidate": {
+            "value": 6566,
+            "valid": true,
+            "seconds": 0.6358145999984117,
+            "errors": []
+          }
+        },
+        {
+          "current": {
+            "value": 6685,
+            "valid": true,
+            "seconds": 0.5179164000001037,
+            "errors": []
+          },
+          "candidate": {
+            "value": 6685,
+            "valid": true,
+            "seconds": 0.5173126000008779,
+            "errors": []
+          }
+        },
+        {
+          "current": {
+            "value": 6566,
+            "valid": true,
+            "seconds": 0.6353850000014063,
+            "errors": []
+          },
+          "candidate": {
+            "value": 6685,
+            "valid": true,
+            "seconds": 0.5253648000070825,
+            "errors": []
+          }
+        }
+      ]
+    },
+    {
+      "group": "control/online_patterns_full",
+      "index": 110,
+      "tasks": 40,
+      "gpus": 6,
+      "concurrency": 5,
+      "inside_e23_gate": false,
+      "runs": [
+        {
+          "current": {
+            "value": 2628,
+            "valid": true,
+            "seconds": 0.5256627000053413,
+            "errors": []
+          },
+          "candidate": {
+            "value": 2628,
+            "valid": true,
+            "seconds": 0.5256378000049153,
+            "errors": []
+          }
+        },
+        {
+          "current": {
+            "value": 2645,
+            "valid": true,
+            "seconds": 0.5086057000007713,
+            "errors": []
+          },
+          "candidate": {
+            "value": 2628,
+            "valid": true,
+            "seconds": 0.5258846000069752,
+            "errors": []
+          }
+        },
+        {
+          "current": {
+            "value": 2628,
+            "valid": true,
+            "seconds": 0.5251742000109516,
+            "errors": []
+          },
+          "candidate": {
+            "value": 2645,
+            "valid": true,
+            "seconds": 0.5089808999910019,
+            "errors": []
+          }
+        }
+      ]
+    },
+    {
+      "group": "control/tree_all_at_once_full",
+      "index": 27,
+      "tasks": 21,
+      "gpus": 5,
+      "concurrency": 4,
+      "inside_e23_gate": false,
+      "runs": [
+        {
+          "current": {
+            "value": 1994,
+            "valid": true,
+            "seconds": 0.6653484999987995,
+            "errors": []
+          },
+          "candidate": {
+            "value": 1995,
+            "valid": true,
+            "seconds": 0.6657371999899624,
+            "errors": []
+          }
+        },
+        {
+          "current": {
+            "value": 1995,
+            "valid": true,
+            "seconds": 0.6703985999920405,
+            "errors": []
+          },
+          "candidate": {
+            "value": 1995,
+            "valid": true,
+            "seconds": 0.6652639000094496,
+            "errors": []
+          }
+        },
+        {
+          "current": {
+            "value": 1994,
+            "valid": true,
+            "seconds": 0.6646677999960957,
+            "errors": []
+          },
+          "candidate": {
+            "value": 1995,
+            "valid": true,
+            "seconds": 0.6713703999994323,
+            "errors": []
+          }
+        }
+      ]
+    },
+    {
+      "group": "control/review_20261218_random_online_full",
+      "index": 17,
+      "tasks": 40,
+      "gpus": 6,
+      "concurrency": 5,
+      "inside_e23_gate": false,
+      "runs": [
+        {
+          "current": {
+            "value": 6057,
+            "valid": true,
+            "seconds": 0.5239369000046281,
+            "errors": []
+          },
+          "candidate": {
+            "value": 6057,
+            "valid": true,
+            "seconds": 0.5207210000080522,
+            "errors": []
+          }
+        },
+        {
+          "current": {
+            "value": 6057,
+            "valid": true,
+            "seconds": 0.5234226000029594,
+            "errors": []
+          },
+          "candidate": {
+            "value": 5816,
+            "valid": true,
+            "seconds": 0.6050716000027023,
+            "errors": []
+          }
+        },
+        {
+          "current": {
+            "value": 6057,
+            "valid": true,
+            "seconds": 0.5247154999960912,
+            "errors": []
+          },
+          "candidate": {
+            "value": 6057,
+            "valid": true,
+            "seconds": 0.5215996999904746,
+            "errors": []
+          }
+        }
+      ]
+    },
+    {
+      "group": "control/review_20261218_random_online_full",
+      "index": 115,
+      "tasks": 36,
+      "gpus": 8,
+      "concurrency": 6,
+      "inside_e23_gate": false,
+      "runs": [
+        {
+          "current": {
+            "value": 2995,
+            "valid": true,
+            "seconds": 0.5256296000006841,
+            "errors": []
+          },
+          "candidate": {
+            "value": 2873,
+            "valid": true,
+            "seconds": 0.5480294000008143,
+            "errors": []
+          }
+        },
+        {
+          "current": {
+            "value": 2995,
+            "valid": true,
+            "seconds": 0.520755100005772,
+            "errors": []
+          },
+          "candidate": {
+            "value": 2995,
+            "valid": true,
+            "seconds": 0.5336039999965578,
+            "errors": []
+          }
+        },
+        {
+          "current": {
+            "value": 2995,
+            "valid": true,
+            "seconds": 0.5259954999928595,
+            "errors": []
+          },
+          "candidate": {
+            "value": 2995,
+            "valid": true,
+            "seconds": 0.5287702000059653,
+            "errors": []
+          }
+        }
+      ]
+    },
+    {
+      "group": "control/review_20261218_random_online_full",
+      "index": 207,
+      "tasks": 19,
+      "gpus": 4,
+      "concurrency": 5,
+      "inside_e23_gate": false,
+      "runs": [
+        {
+          "current": {
+            "value": 4503,
+            "valid": true,
+            "seconds": 0.59635989999515,
+            "errors": []
+          },
+          "candidate": {
+            "value": 4503,
+            "valid": true,
+            "seconds": 0.5988484999979846,
+            "errors": []
+          }
+        },
+        {
+          "current": {
+            "value": 4591,
+            "valid": true,
+            "seconds": 0.5307214999920689,
+            "errors": []
+          },
+          "candidate": {
+            "value": 4591,
+            "valid": true,
+            "seconds": 0.5196933000115678,
+            "errors": []
+          }
+        },
+        {
+          "current": {
+            "value": 4503,
+            "valid": true,
+            "seconds": 0.5971608999971068,
+            "errors": []
+          },
+          "candidate": {
+            "value": 4591,
+            "valid": true,
+            "seconds": 0.5170738000015263,
+            "errors": []
+          }
+        }
+      ]
+    },
+    {
+      "group": "control/review_20261218_random_online_full",
+      "index": 257,
+      "tasks": 39,
+      "gpus": 5,
+      "concurrency": 1,
+      "inside_e23_gate": false,
+      "runs": [
+        {
+          "current": {
+            "value": 13219,
+            "valid": true,
+            "seconds": 0.5205936999991536,
+            "errors": []
+          },
+          "candidate": {
+            "value": 13010,
+            "valid": true,
+            "seconds": 0.6013390000007348,
+            "errors": []
+          }
+        },
+        {
+          "current": {
+            "value": 13219,
+            "valid": true,
+            "seconds": 0.5257409999903757,
+            "errors": []
+          },
+          "candidate": {
+            "value": 13219,
+            "valid": true,
+            "seconds": 0.5245871000079205,
+            "errors": []
+          }
+        },
+        {
+          "current": {
+            "value": 13219,
+            "valid": true,
+            "seconds": 0.5230565000092611,
+            "errors": []
+          },
+          "candidate": {
+            "value": 13219,
+            "valid": true,
+            "seconds": 0.516822300007334,
+            "errors": []
+          }
+        }
+      ]
+    },
+    {
+      "group": "control/review_20261218_random_online_full",
+      "index": 442,
+      "tasks": 28,
+      "gpus": 7,
+      "concurrency": 1,
+      "inside_e23_gate": false,
+      "runs": [
+        {
+          "current": {
+            "value": 5375,
+            "valid": true,
+            "seconds": 0.5583123999967938,
+            "errors": []
+          },
+          "candidate": {
+            "value": 5375,
+            "valid": true,
+            "seconds": 0.5544235999986995,
+            "errors": []
+          }
+        },
+        {
+          "current": {
+            "value": 5475,
+            "valid": true,
+            "seconds": 0.5138066999934381,
+            "errors": []
+          },
+          "candidate": {
+            "value": 5375,
+            "valid": true,
+            "seconds": 0.5595624999987194,
+            "errors": []
+          }
+        },
+        {
+          "current": {
+            "value": 5375,
+            "valid": true,
+            "seconds": 0.5601641999965068,
+            "errors": []
+          },
+          "candidate": {
+            "value": 5475,
+            "valid": true,
+            "seconds": 0.5092740999971284,
+            "errors": []
+          }
+        }
+      ]
+    },
+    {
+      "group": "control/review_20261218_random_online_full",
+      "index": 645,
+      "tasks": 31,
+      "gpus": 2,
+      "concurrency": 6,
+      "inside_e23_gate": false,
+      "runs": [
+        {
+          "current": {
+            "value": 4985,
+            "valid": true,
+            "seconds": 0.5859415999875637,
+            "errors": []
+          },
+          "candidate": {
+            "value": 4985,
+            "valid": true,
+            "seconds": 0.5943135000125039,
+            "errors": []
+          }
+        },
+        {
+          "current": {
+            "value": 4985,
+            "valid": true,
+            "seconds": 0.59932240001217,
+            "errors": []
+          },
+          "candidate": {
+            "value": 4985,
+            "valid": true,
+            "seconds": 0.5979154999949969,
+            "errors": []
+          }
+        },
+        {
+          "current": {
+            "value": 4985,
+            "valid": true,
+            "seconds": 0.5899187000031816,
+            "errors": []
+          },
+          "candidate": {
+            "value": 4985,
+            "valid": true,
+            "seconds": 0.6033305000019027,
+            "errors": []
+          }
+        }
+      ]
+    },
+    {
+      "group": "control/review_20261218_random_online_full",
+      "index": 648,
+      "tasks": 31,
+      "gpus": 8,
+      "concurrency": 1,
+      "inside_e23_gate": false,
+      "runs": [
+        {
+          "current": {
+            "value": 14624,
+            "valid": true,
+            "seconds": 0.5151767999923322,
+            "errors": []
+          },
+          "candidate": {
+            "value": 14523,
+            "valid": true,
+            "seconds": 0.5914895000023535,
+            "errors": []
+          }
+        },
+        {
+          "current": {
+            "value": 14624,
+            "valid": true,
+            "seconds": 0.5226823999983026,
+            "errors": []
+          },
+          "candidate": {
+            "value": 14624,
+            "valid": true,
+            "seconds": 0.5219441999943228,
+            "errors": []
+          }
+        },
+        {
+          "current": {
+            "value": 14624,
+            "valid": true,
+            "seconds": 0.5267753999942215,
+            "errors": []
+          },
+          "candidate": {
+            "value": 14624,
+            "valid": true,
+            "seconds": 0.5234348999947542,
+            "errors": []
+          }
+        }
+      ]
+    },
+    {
+      "group": "control/review_20261218_tree_online_full",
+      "index": 24,
+      "tasks": 39,
+      "gpus": 4,
+      "concurrency": 7,
+      "inside_e23_gate": false,
+      "runs": [
+        {
+          "current": {
+            "value": 3675,
+            "valid": true,
+            "seconds": 0.5700586000020849,
+            "errors": []
+          },
+          "candidate": {
+            "value": 3863,
+            "valid": true,
+            "seconds": 0.5283001000061631,
+            "errors": []
+          }
+        },
+        {
+          "current": {
+            "value": 3863,
+            "valid": true,
+            "seconds": 0.5227902000042377,
+            "errors": []
+          },
+          "candidate": {
+            "value": 3863,
+            "valid": true,
+            "seconds": 0.5233329000038793,
+            "errors": []
+          }
+        },
+        {
+          "current": {
+            "value": 3675,
+            "valid": true,
+            "seconds": 0.5727448999969056,
+            "errors": []
+          },
+          "candidate": {
+            "value": 3863,
+            "valid": true,
+            "seconds": 0.5252157999930205,
+            "errors": []
+          }
+        }
+      ]
+    },
+    {
+      "group": "control/review_20261218_tree_online_full",
+      "index": 161,
+      "tasks": 32,
+      "gpus": 5,
+      "concurrency": 5,
+      "inside_e23_gate": false,
+      "runs": [
+        {
+          "current": {
+            "value": 3638,
+            "valid": true,
+            "seconds": 0.5324498999980278,
+            "errors": []
+          },
+          "candidate": {
+            "value": 3638,
+            "valid": true,
+            "seconds": 0.5317824999947334,
+            "errors": []
+          }
+        },
+        {
+          "current": {
+            "value": 3638,
+            "valid": true,
+            "seconds": 0.5311931000032928,
+            "errors": []
+          },
+          "candidate": {
+            "value": 3638,
+            "valid": true,
+            "seconds": 0.5278757999913068,
+            "errors": []
+          }
+        },
+        {
+          "current": {
+            "value": 3638,
+            "valid": true,
+            "seconds": 0.5295006999949692,
+            "errors": []
+          },
+          "candidate": {
+            "value": 3638,
+            "valid": true,
+            "seconds": 0.5320398000039859,
+            "errors": []
+          }
+        }
+      ]
+    },
+    {
+      "group": "control/review_20261218_tree_online_full",
+      "index": 178,
+      "tasks": 39,
+      "gpus": 2,
+      "concurrency": 6,
+      "inside_e23_gate": false,
+      "runs": [
+        {
+          "current": {
+            "value": 8921,
+            "valid": true,
+            "seconds": 0.5247281000047224,
+            "errors": []
+          },
+          "candidate": {
+            "value": 8921,
+            "valid": true,
+            "seconds": 0.5216100000106962,
+            "errors": []
+          }
+        },
+        {
+          "current": {
+            "value": 8921,
+            "valid": true,
+            "seconds": 0.523169299995061,
+            "errors": []
+          },
+          "candidate": {
+            "value": 8921,
+            "valid": true,
+            "seconds": 0.5157046999956947,
+            "errors": []
+          }
+        },
+        {
+          "current": {
+            "value": 8921,
+            "valid": true,
+            "seconds": 0.5146098999975948,
+            "errors": []
+          },
+          "candidate": {
+            "value": 8921,
+            "valid": true,
+            "seconds": 0.5242122999916319,
+            "errors": []
+          }
+        }
+      ]
+    },
+    {
+      "group": "control/review_20261219_random_online_full",
+      "index": 3,
+      "tasks": 33,
+      "gpus": 2,
+      "concurrency": 5,
+      "inside_e23_gate": false,
+      "runs": [
+        {
+          "current": {
+            "value": 6788,
+            "valid": true,
+            "seconds": 0.6221084999997402,
+            "errors": []
+          },
+          "candidate": {
+            "value": 6788,
+            "valid": true,
+            "seconds": 0.6236315999994986,
+            "errors": []
+          }
+        },
+        {
+          "current": {
+            "value": 6788,
+            "valid": true,
+            "seconds": 0.6271406000014395,
+            "errors": []
+          },
+          "candidate": {
+            "value": 6788,
+            "valid": true,
+            "seconds": 0.6247531999979401,
+            "errors": []
+          }
+        },
+        {
+          "current": {
+            "value": 6788,
+            "valid": true,
+            "seconds": 0.6270862999954261,
+            "errors": []
+          },
+          "candidate": {
+            "value": 6788,
+            "valid": true,
+            "seconds": 0.629442299992661,
+            "errors": []
+          }
+        }
+      ]
+    },
+    {
+      "group": "control/review_20261219_random_online_full",
+      "index": 72,
+      "tasks": 33,
+      "gpus": 3,
+      "concurrency": 3,
+      "inside_e23_gate": false,
+      "runs": [
+        {
+          "current": {
+            "value": 12555,
+            "valid": true,
+            "seconds": 0.5220505000033882,
+            "errors": []
+          },
+          "candidate": {
+            "value": 12555,
+            "valid": true,
+            "seconds": 0.5255639999959385,
+            "errors": []
+          }
+        },
+        {
+          "current": {
+            "value": 12555,
+            "valid": true,
+            "seconds": 0.528460500005167,
+            "errors": []
+          },
+          "candidate": {
+            "value": 12555,
+            "valid": true,
+            "seconds": 0.5355133999983082,
+            "errors": []
+          }
+        },
+        {
+          "current": {
+            "value": 12555,
+            "valid": true,
+            "seconds": 0.5304218999954173,
+            "errors": []
+          },
+          "candidate": {
+            "value": 12555,
+            "valid": true,
+            "seconds": 0.527490399996168,
+            "errors": []
+          }
+        }
+      ]
+    },
+    {
+      "group": "control/review_20261219_random_online_full",
+      "index": 74,
+      "tasks": 30,
+      "gpus": 5,
+      "concurrency": 1,
+      "inside_e23_gate": false,
+      "runs": [
+        {
+          "current": {
+            "value": 12161,
+            "valid": true,
+            "seconds": 0.6165369000082137,
+            "errors": []
+          },
+          "candidate": {
+            "value": 12451,
+            "valid": true,
+            "seconds": 0.5151578000077279,
+            "errors": []
+          }
+        },
+        {
+          "current": {
+            "value": 12161,
+            "valid": true,
+            "seconds": 0.6264290999970399,
+            "errors": []
+          },
+          "candidate": {
+            "value": 12161,
+            "valid": true,
+            "seconds": 0.6175454999902286,
+            "errors": []
+          }
+        },
+        {
+          "current": {
+            "value": 12451,
+            "valid": true,
+            "seconds": 0.5185349999956088,
+            "errors": []
+          },
+          "candidate": {
+            "value": 12161,
+            "valid": true,
+            "seconds": 0.6177602999960072,
+            "errors": []
+          }
+        }
+      ]
+    },
+    {
+      "group": "control/review_20261219_random_online_full",
+      "index": 102,
+      "tasks": 30,
+      "gpus": 4,
+      "concurrency": 5,
+      "inside_e23_gate": false,
+      "runs": [
+        {
+          "current": {
+            "value": 6662,
+            "valid": true,
+            "seconds": 0.5221994999883464,
+            "errors": []
+          },
+          "candidate": {
+            "value": 6621,
+            "valid": true,
+            "seconds": 0.562677399997483,
+            "errors": []
+          }
+        },
+        {
+          "current": {
+            "value": 6662,
+            "valid": true,
+            "seconds": 0.515040800004499,
+            "errors": []
+          },
+          "candidate": {
+            "value": 6621,
+            "valid": true,
+            "seconds": 0.559601200002362,
+            "errors": []
+          }
+        },
+        {
+          "current": {
+            "value": 6621,
+            "valid": true,
+            "seconds": 0.5647566999978153,
+            "errors": []
+          },
+          "candidate": {
+            "value": 6662,
+            "valid": true,
+            "seconds": 0.5203819000016665,
+            "errors": []
+          }
+        }
+      ]
+    },
+    {
+      "group": "control/review_20261219_random_online_full",
+      "index": 113,
+      "tasks": 29,
+      "gpus": 2,
+      "concurrency": 5,
+      "inside_e23_gate": false,
+      "runs": [
+        {
+          "current": {
+            "value": 5147,
+            "valid": true,
+            "seconds": 0.5855899000016507,
+            "errors": []
+          },
+          "candidate": {
+            "value": 5147,
+            "valid": true,
+            "seconds": 0.6035823999991408,
+            "errors": []
+          }
+        },
+        {
+          "current": {
+            "value": 5147,
+            "valid": true,
+            "seconds": 0.5910157000034815,
+            "errors": []
+          },
+          "candidate": {
+            "value": 5147,
+            "valid": true,
+            "seconds": 0.5941617000062251,
+            "errors": []
+          }
+        },
+        {
+          "current": {
+            "value": 5147,
+            "valid": true,
+            "seconds": 0.5897402999980841,
+            "errors": []
+          },
+          "candidate": {
+            "value": 5241,
+            "valid": true,
+            "seconds": 0.5173734999989392,
+            "errors": []
+          }
+        }
+      ]
+    },
+    {
+      "group": "control/review_20261219_random_online_full",
+      "index": 142,
+      "tasks": 38,
+      "gpus": 6,
+      "concurrency": 8,
+      "inside_e23_gate": false,
+      "runs": [
+        {
+          "current": {
+            "value": 3594,
+            "valid": true,
+            "seconds": 0.5648762000055285,
+            "errors": []
+          },
+          "candidate": {
+            "value": 3594,
+            "valid": true,
+            "seconds": 0.5624774000025354,
+            "errors": []
+          }
+        },
+        {
+          "current": {
+            "value": 3594,
+            "valid": true,
+            "seconds": 0.5632814999989932,
+            "errors": []
+          },
+          "candidate": {
+            "value": 3625,
+            "valid": true,
+            "seconds": 0.5138051999965683,
+            "errors": []
+          }
+        },
+        {
+          "current": {
+            "value": 3594,
+            "valid": true,
+            "seconds": 0.5633683000050951,
+            "errors": []
+          },
+          "candidate": {
+            "value": 3625,
+            "valid": true,
+            "seconds": 0.5140639000019291,
+            "errors": []
+          }
+        }
+      ]
+    },
+    {
+      "group": "control/review_20261219_random_online_full",
+      "index": 322,
+      "tasks": 40,
+      "gpus": 3,
+      "concurrency": 4,
+      "inside_e23_gate": false,
+      "runs": [
+        {
+          "current": {
+            "value": 8094,
+            "valid": true,
+            "seconds": 0.5336839000083273,
+            "errors": []
+          },
+          "candidate": {
+            "value": 8094,
+            "valid": true,
+            "seconds": 0.5181118000036804,
+            "errors": []
+          }
+        },
+        {
+          "current": {
+            "value": 8094,
+            "valid": true,
+            "seconds": 0.5292477000039071,
+            "errors": []
+          },
+          "candidate": {
+            "value": 8094,
+            "valid": true,
+            "seconds": 0.5210419999930309,
+            "errors": []
+          }
+        },
+        {
+          "current": {
+            "value": 8094,
+            "valid": true,
+            "seconds": 0.5257604000071296,
+            "errors": []
+          },
+          "candidate": {
+            "value": 8094,
+            "valid": true,
+            "seconds": 0.5236648999998579,
+            "errors": []
+          }
+        }
+      ]
+    },
+    {
+      "group": "control/review_20261219_random_online_full",
+      "index": 334,
+      "tasks": 29,
+      "gpus": 5,
+      "concurrency": 5,
+      "inside_e23_gate": false,
+      "runs": [
+        {
+          "current": {
+            "value": 3794,
+            "valid": true,
+            "seconds": 0.57551290000265,
+            "errors": []
+          },
+          "candidate": {
+            "value": 3794,
+            "valid": true,
+            "seconds": 0.5844974000065122,
+            "errors": []
+          }
+        },
+        {
+          "current": {
+            "value": 3794,
+            "valid": true,
+            "seconds": 0.5769748000020627,
+            "errors": []
+          },
+          "candidate": {
+            "value": 3794,
+            "valid": true,
+            "seconds": 0.5799444000003859,
+            "errors": []
+          }
+        },
+        {
+          "current": {
+            "value": 3794,
+            "valid": true,
+            "seconds": 0.5873942999896826,
+            "errors": []
+          },
+          "candidate": {
+            "value": 3794,
+            "valid": true,
+            "seconds": 0.5818833999946946,
+            "errors": []
+          }
+        }
+      ]
+    },
+    {
+      "group": "control/review_20261219_random_online_full",
+      "index": 435,
+      "tasks": 36,
+      "gpus": 5,
+      "concurrency": 5,
+      "inside_e23_gate": false,
+      "runs": [
+        {
+          "current": {
+            "value": 4785,
+            "valid": true,
+            "seconds": 0.5176663000020199,
+            "errors": []
+          },
+          "candidate": {
+            "value": 4785,
+            "valid": true,
+            "seconds": 0.522034400011762,
+            "errors": []
+          }
+        },
+        {
+          "current": {
+            "value": 4907,
+            "valid": true,
+            "seconds": 0.5778764999995474,
+            "errors": []
+          },
+          "candidate": {
+            "value": 4785,
+            "valid": true,
+            "seconds": 0.5213083999988157,
+            "errors": []
+          }
+        },
+        {
+          "current": {
+            "value": 4907,
+            "valid": true,
+            "seconds": 0.5742504999943776,
+            "errors": []
+          },
+          "candidate": {
+            "value": 4785,
+            "valid": true,
+            "seconds": 0.5242950999963796,
+            "errors": []
+          }
+        }
+      ]
+    },
+    {
+      "group": "control/review_20261219_random_online_full",
+      "index": 446,
+      "tasks": 31,
+      "gpus": 3,
+      "concurrency": 1,
+      "inside_e23_gate": false,
+      "runs": [
+        {
+          "current": {
+            "value": 24352,
+            "valid": true,
+            "seconds": 0.5211144999921089,
+            "errors": []
+          },
+          "candidate": {
+            "value": 25110,
+            "valid": true,
+            "seconds": 0.611618199996883,
+            "errors": []
+          }
+        },
+        {
+          "current": {
+            "value": 25110,
+            "valid": true,
+            "seconds": 0.6113318999996409,
+            "errors": []
+          },
+          "candidate": {
+            "value": 25110,
+            "valid": true,
+            "seconds": 0.6119995000044582,
+            "errors": []
+          }
+        },
+        {
+          "current": {
+            "value": 25110,
+            "valid": true,
+            "seconds": 0.6152328999887686,
+            "errors": []
+          },
+          "candidate": {
+            "value": 25110,
+            "valid": true,
+            "seconds": 0.6221284000057494,
+            "errors": []
+          }
+        }
+      ]
+    },
+    {
+      "group": "control/review_20261219_random_online_full",
+      "index": 659,
+      "tasks": 35,
+      "gpus": 2,
+      "concurrency": 3,
+      "inside_e23_gate": false,
+      "runs": [
+        {
+          "current": {
+            "value": 8038,
+            "valid": true,
+            "seconds": 0.6123245999915525,
+            "errors": []
+          },
+          "candidate": {
+            "value": 8140,
+            "valid": true,
+            "seconds": 0.5235201000032248,
+            "errors": []
+          }
+        },
+        {
+          "current": {
+            "value": 8140,
+            "valid": true,
+            "seconds": 0.5238480999978492,
+            "errors": []
+          },
+          "candidate": {
+            "value": 8140,
+            "valid": true,
+            "seconds": 0.5196457999991253,
+            "errors": []
+          }
+        },
+        {
+          "current": {
+            "value": 8140,
+            "valid": true,
+            "seconds": 0.5214852999924915,
+            "errors": []
+          },
+          "candidate": {
+            "value": 8140,
+            "valid": true,
+            "seconds": 0.5210724000062328,
+            "errors": []
+          }
+        }
+      ]
+    },
+    {
+      "group": "control/review_20261219_tree_online_full",
+      "index": 84,
+      "tasks": 33,
+      "gpus": 6,
+      "concurrency": 1,
+      "inside_e23_gate": false,
+      "runs": [
+        {
+          "current": {
+            "value": 7953,
+            "valid": true,
+            "seconds": 0.5893836000032024,
+            "errors": []
+          },
+          "candidate": {
+            "value": 8134,
+            "valid": true,
+            "seconds": 0.5188780000025872,
+            "errors": []
+          }
+        },
+        {
+          "current": {
+            "value": 8134,
+            "valid": true,
+            "seconds": 0.5168169000098715,
+            "errors": []
+          },
+          "candidate": {
+            "value": 8134,
+            "valid": true,
+            "seconds": 0.5206165999989025,
+            "errors": []
+          }
+        },
+        {
+          "current": {
+            "value": 8134,
+            "valid": true,
+            "seconds": 0.5169655999925453,
+            "errors": []
+          },
+          "candidate": {
+            "value": 8134,
+            "valid": true,
+            "seconds": 0.5237189000035869,
+            "errors": []
+          }
+        }
+      ]
+    },
+    {
+      "group": "control/review_20261219_mixed_online_full",
+      "index": 115,
+      "tasks": 39,
+      "gpus": 6,
+      "concurrency": 8,
+      "inside_e23_gate": false,
+      "runs": [
+        {
+          "current": {
+            "value": 3302,
+            "valid": true,
+            "seconds": 0.515284299995983,
+            "errors": []
+          },
+          "candidate": {
+            "value": 3289,
+            "valid": true,
+            "seconds": 0.5355846000020392,
+            "errors": []
+          }
+        },
+        {
+          "current": {
+            "value": 3289,
+            "valid": true,
+            "seconds": 0.5434930000046734,
+            "errors": []
+          },
+          "candidate": {
+            "value": 3289,
+            "valid": true,
+            "seconds": 0.5446994999947492,
+            "errors": []
+          }
+        },
+        {
+          "current": {
+            "value": 3289,
+            "valid": true,
+            "seconds": 0.5469774999946821,
+            "errors": []
+          },
+          "candidate": {
+            "value": 3302,
+            "valid": true,
+            "seconds": 0.5176759000023594,
+            "errors": []
+          }
+        }
+      ]
+    }
+  ]
+}
