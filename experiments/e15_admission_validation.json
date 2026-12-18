@@ -1,0 +1,226 @@
+{
+  "official": {
+    "e14": {
+      "valid": 1,
+      "cases": 1,
+      "worst": 0.02015189999656286,
+      "invalid": []
+    },
+    "v0": {
+      "valid": 1,
+      "cases": 1,
+      "worst": 0.2545618000003742,
+      "invalid": []
+    },
+    "v1": {
+      "valid": 1,
+      "cases": 1,
+      "worst": 0.26162980000663083,
+      "invalid": []
+    },
+    "v2": {
+      "valid": 1,
+      "cases": 1,
+      "worst": 0.24953259999165311,
+      "invalid": []
+    },
+    "v3": {
+      "valid": 1,
+      "cases": 1,
+      "worst": 0.24841620000370312,
+      "invalid": []
+    },
+    "v4": {
+      "valid": 1,
+      "cases": 1,
+      "worst": 0.25789009999425616,
+      "invalid": []
+    },
+    "v5": {
+      "valid": 1,
+      "cases": 1,
+      "worst": 0.2620451000111643,
+      "invalid": []
+    },
+    "v6": {
+      "valid": 1,
+      "cases": 1,
+      "worst": 0.255916399997659,
+      "invalid": []
+    },
+    "v7": {
+      "valid": 1,
+      "cases": 1,
+      "worst": 0.2714226000098279,
+      "invalid": []
+    }
+  },
+  "random_online": {
+    "e14": {
+      "valid": 31,
+      "cases": 31,
+      "worst": 0.03522020000673365,
+      "invalid": []
+    },
+    "v0": {
+      "valid": 31,
+      "cases": 31,
+      "worst": 0.04417910000483971,
+      "invalid": []
+    },
+    "v1": {
+      "valid": 31,
+      "cases": 31,
+      "worst": 0.02795940000214614,
+      "invalid": []
+    },
+    "v2": {
+      "valid": 31,
+      "cases": 31,
+      "worst": 0.044868899989523925,
+      "invalid": []
+    },
+    "v3": {
+      "valid": 31,
+      "cases": 31,
+      "worst": 0.024675399996340275,
+      "invalid": []
+    },
+    "v4": {
+      "valid": 31,
+      "cases": 31,
+      "worst": 0.02724579999630805,
+      "invalid": []
+    },
+    "v5": {
+      "valid": 31,
+      "cases": 31,
+      "worst": 0.03345229999104049,
+      "invalid": []
+    },
+    "v6": {
+      "valid": 31,
+      "cases": 31,
+      "worst": 0.026157900007092394,
+      "invalid": []
+    },
+    "v7": {
+      "valid": 31,
+      "cases": 31,
+      "worst": 0.03555660000711214,
+      "invalid": []
+    }
+  },
+  "tree_online": {
+    "e14": {
+      "valid": 20,
+      "cases": 20,
+      "worst": 0.32006760001240764,
+      "invalid": []
+    },
+    "v0": {
+      "valid": 20,
+      "cases": 20,
+      "worst": 0.32608040000195615,
+      "invalid": []
+    },
+    "v1": {
+      "valid": 20,
+      "cases": 20,
+      "worst": 0.3182138000120176,
+      "invalid": []
+    },
+    "v2": {
+      "valid": 20,
+      "cases": 20,
+      "worst": 0.3207773000031011,
+      "invalid": []
+    },
+    "v3": {
+      "valid": 20,
+      "cases": 20,
+      "worst": 0.30648650000512134,
+      "invalid": []
+    },
+    "v4": {
+      "valid": 20,
+      "cases": 20,
+      "worst": 0.3137041999871144,
+      "invalid": []
+    },
+    "v5": {
+      "valid": 20,
+      "cases": 20,
+      "worst": 0.30840779999562073,
+      "invalid": []
+    },
+    "v6": {
+      "valid": 20,
+      "cases": 20,
+      "worst": 0.31628640000417363,
+      "invalid": []
+    },
+    "v7": {
+      "valid": 20,
+      "cases": 20,
+      "worst": 0.30363859998760745,
+      "invalid": []
+    }
+  },
+  "online_patterns": {
+    "e14": {
+      "valid": 30,
+      "cases": 30,
+      "worst": 0.3191574000084074,
+      "invalid": []
+    },
+    "v0": {
+      "valid": 30,
+      "cases": 30,
+      "worst": 0.3246676999988267,
+      "invalid": []
+    },
+    "v1": {
+      "valid": 30,
+      "cases": 30,
+      "worst": 0.3131864000024507,
+      "invalid": []
+    },
+    "v2": {
+      "valid": 30,
+      "cases": 30,
+      "worst": 0.3221887000108836,
+      "invalid": []
+    },
+    "v3": {
+      "valid": 30,
+      "cases": 30,
+      "worst": 0.3258877000043867,
+      "invalid": []
+    },
+    "v4": {
+      "valid": 30,
+      "cases": 30,
+      "worst": 0.3274989000055939,
+      "invalid": []
+    },
+    "v5": {
+      "valid": 30,
+      "cases": 30,
+      "worst": 0.3262049000040861,
+      "invalid": []
+    },
+    "v6": {
+      "valid": 30,
+      "cases": 30,
+      "worst": 0.3261562999978196,
+      "invalid": []
+    },
+    "v7": {
+      "valid": 30,
+      "cases": 30,
+      "worst": 0.29457479999109637,
+      "invalid": []
+    }
+  }
+}

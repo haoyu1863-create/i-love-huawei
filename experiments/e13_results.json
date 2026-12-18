@@ -1,0 +1,53 @@
+{
+  "source": "D:/huawei/e13_solution.cpp",
+  "binary": "D:/huawei/e13_solution.exe",
+  "baseline_binary": "D:/huawei/e13_baseline.exe",
+  "build_command": "D:/huawei/w64devkit/w64devkit/bin/g++.exe -std=c++17 -O2 -static e13_solution.cpp -o e13_solution.exe",
+  "build_succeeded": true,
+  "requested_stress": {
+    "input": "D:/huawei/e13_stress_n2000_k1_b1.in",
+    "tasks": 2000,
+    "gpus": 1,
+    "concurrency": 1,
+    "nodes_per_task": 16,
+    "duration_per_node": 100,
+    "capacity": 16,
+    "kernels": 32000,
+    "baseline_seconds": 9.142509899989818,
+    "e13_seconds": 0.07681519999459852,
+    "speedup": 119.01954171352415,
+    "baseline_valid": true,
+    "e13_valid": true,
+    "entries": 32000,
+    "value": 3205997402,
+    "exact_output": true,
+    "output_bytes": 533180,
+    "output_sha256": "525a695c664fa6394cbc6fa24073537e409c35e3638d0c447c37f41472ba1fe6",
+    "baseline_output": "D:/huawei/e13_stress_baseline.out",
+    "e13_output": "D:/huawei/e13_stress_e13.out"
+  },
+  "randomized_exact_check": {
+    "cases": 500,
+    "valid": 500,
+    "exact": 500,
+    "mismatches": 0,
+    "results": "D:/huawei/e13_random_results.txt"
+  },
+  "judge_random_check": {
+    "cases": 301,
+    "valid": 301,
+    "invalid": 0,
+    "results": "D:/huawei/e13_judge_random.txt"
+  },
+  "existing_stress_probes": {
+    "probes": 18,
+    "valid": 18,
+    "exact_paired_output": 18,
+    "e13_seconds_min": 0.039619700008188374,
+    "e13_seconds_max": 0.6789655999891693,
+    "results": "D:/huawei/e13_probe_results.json",
+    "caveat": "stress_k16.in uses the time-budgeted all-at-once offline path and can vary across repeated runs; each baseline/E13 paired run matched exactly."
+  },
+  "protected_files_modified": false,
+  "created_prefix": "e13_"
+}

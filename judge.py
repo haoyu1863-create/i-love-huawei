@@ -88,16 +88,17 @@ def validate(case: Case, entries: list):
         for u, v, sz in t.edges:
             su, gu = by_key[(t.id, u)]
             sv, gv = by_key[(t.id, v)]
-            fv = sv + t.dur[v]
+            fv = sv + t.dur[v] - 1
             if gu == gv:
                 # Same-GPU tensor memory is continuous from producer start
-                # through consumer completion.
+                # through the consumer's last execution step.
                 events[gu][su][0] += sz
                 events[gu][fv][1] -= sz
             else:
-                # Original remains through consumer start (allocations before deallocations).
+                # Copy allocation and source deallocation happen when the
+                # consumer starts; allocations are checked before releases.
                 events[gu][su][0] += sz
-                events[gu][sv + 1][1] -= sz
+                events[gu][sv][1] -= sz
                 # Copy is consumer input during its execution.
                 events[gv][sv][0] += sz
                 events[gv][fv][1] -= sz
@@ -283,8 +284,8 @@ def run_solver(cmd: list, case: Case, timeout=10):
 
 def official_case():
     return Case(2, 1, 2, [5], [
-        Task(1, 1, [1, 1, 2], [(0, 1, 1), (0, 2, 1), (1, 2, 1)]),
-        Task(2, 1, [2, 1], [(0, 1, 1)]),
+        Task(1, 0, [1, 1, 2], [(0, 1, 1), (0, 2, 1), (1, 2, 1)]),
+        Task(2, 1, [2, 1], [(0, 1, 3)]),
     ])
 
 

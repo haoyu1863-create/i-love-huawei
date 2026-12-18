@@ -37,12 +37,14 @@ def main():
     ap.add_argument('--limit', type=float, default=1.0)
     args = ap.parse_args()
     probes = [
+        'official.in',
         'stress_k1.in', 'stress_k2.in', 'stress_k8.in', 'stress_k16.in',
         'stress_k32.in', 'stress_k64.in', 'spread2000_k16.in',
         'spread2000_k64.in', 'stress_spread.in', 'dense_200_64_128.in',
         'long_1_1.in', 'long_20_1.in', 'maxedges_711_64.in',
         'maxedges_1000_8.in', 'dense_50_2_1.in', 'dense_100_8_16.in',
         'tree_shape_worst1.in', 'tree_shape_worst2.in',
+        'e13_wait_stress.in', 'e13_wait_stress_online.in',
     ]
     failed = []
     for name in probes:

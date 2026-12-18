@@ -27,8 +27,8 @@ def generate_cases(count=300, seed=1):
             edges.sort()
             total = sum(s for _, _, s in edges)
             if total > caps[0]:
-                scale = max(1, (total + caps[0] - 1) // caps[0])
-                edges = [(u, v, max(1, s // scale)) for u, v, s in edges]
+                caps[0] = total
+                caps.sort(reverse=True)
             tasks.append(Task(tid, rng.randint(0, 20), dur, edges))
         tasks.sort(key=lambda t: t.id)
         cases.append(Case(n, k, rng.randint(1, 5), caps, tasks))

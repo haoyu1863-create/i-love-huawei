@@ -1,0 +1,118 @@
+{
+  "best_variant": "v3",
+  "best_ordering": "sumDur/criticalPath/totalTensor/arrival",
+  "selection_metric": "lowest mean paired relative delta V(variant)-V(e14) / V(e14) on valid online pairs",
+  "cases": 1053,
+  "valid_e14": 1053,
+  "valid_best": 1053,
+  "invalid": 0,
+  "timeouts": 0,
+  "online_pairs": 1049,
+  "paired_online_best": {
+    "pairs": 1049,
+    "win": 331,
+    "tie": 579,
+    "loss": 139,
+    "mean_delta": -30.934223069590086,
+    "mean_relative_delta": -0.010608244270013993
+  },
+  "paired_online_all_variants": {
+    "v0": {
+      "pairs": 1049,
+      "win": 321,
+      "tie": 517,
+      "loss": 211,
+      "mean_delta": -19.738798856053386,
+      "mean_relative_delta": -0.007612813317673969
+    },
+    "v1": {
+      "pairs": 1049,
+      "win": 352,
+      "tie": 531,
+      "loss": 166,
+      "mean_delta": -26.55672068636797,
+      "mean_relative_delta": -0.009109252912067494
+    },
+    "v2": {
+      "pairs": 1049,
+      "win": 328,
+      "tie": 523,
+      "loss": 198,
+      "mean_delta": -20.80838894184938,
+      "mean_relative_delta": -0.007931070180939316
+    },
+    "v3": {
+      "pairs": 1049,
+      "win": 331,
+      "tie": 579,
+      "loss": 139,
+      "mean_delta": -30.934223069590086,
+      "mean_relative_delta": -0.010608244270013993
+    },
+    "v4": {
+      "pairs": 1049,
+      "win": 323,
+      "tie": 522,
+      "loss": 204,
+      "mean_delta": -19.147759771210676,
+      "mean_relative_delta": -0.0075740975462440675
+    },
+    "v5": {
+      "pairs": 1049,
+      "win": 64,
+      "tie": 910,
+      "loss": 75,
+      "mean_delta": 1.3746425166825549,
+      "mean_relative_delta": 0.00031718032633752837
+    },
+    "v6": {
+      "pairs": 1049,
+      "win": 266,
+      "tie": 472,
+      "loss": 311,
+      "mean_delta": 29.6882745471878,
+      "mean_relative_delta": 0.004545358334640267
+    },
+    "v7": {
+      "pairs": 1049,
+      "win": 331,
+      "tie": 520,
+      "loss": 198,
+      "mean_delta": -20.395614871306005,
+      "mean_relative_delta": -0.007993884421882348
+    }
+  },
+  "runtime": {
+    "best_avg_seconds": 0.08443491025668072,
+    "best_max_seconds": 0.6629864999995334,
+    "any_variant_max_seconds": 0.7789466999965953,
+    "timeout_seconds": 1.0
+  },
+  "suite_cases": {
+    "random_online": 301,
+    "tree_online": 150,
+    "online_patterns": 180,
+    "random_online_s3107": 101,
+    "tree_online_s3107": 50,
+    "online_patterns_s3107": 60,
+    "random_online_s7411": 101,
+    "tree_online_s7411": 50,
+    "online_patterns_s7411": 60
+  },
+  "fresh_seeds": [
+    3107,
+    7411
+  ],
+  "generator_hashes": {
+    "online_patterns.py": "9ae125dba8c122f2abdf21de3188e8bfb61382b50f9d8bbd4609682be7ad161c",
+    "review_bench.py": "05a8540df5b456b3660066e98dc1e39284426227449ac019aba3151f58a9187a",
+    "analyze_case.py": "6142343a498f13b9cb7e35005908ad389e7335c7ea64f9cd74b3f144baf5bc93",
+    "tree_bench.py": "2fb4fbf4d179790de0dae4d9f8fd50a5b5edf65f0858d165c4de0683f4a86cf3"
+  },
+  "refreshed_suites": [
+    "online_patterns",
+    "online_patterns_s3107",
+    "online_patterns_s7411"
+  ],
+  "pre_refresh_results": "D:/huawei/e15_admission_benchmark_results_pre_generator_fix.json"
+}

@@ -1,0 +1,29 @@
+{
+  "generator_hashes": {
+    "online_patterns.py": "9ae125dba8c122f2abdf21de3188e8bfb61382b50f9d8bbd4609682be7ad161c",
+    "review_bench.py": "05a8540df5b456b3660066e98dc1e39284426227449ac019aba3151f58a9187a",
+    "analyze_case.py": "6142343a498f13b9cb7e35005908ad389e7335c7ea64f9cd74b3f144baf5bc93",
+    "tree_bench.py": "2fb4fbf4d179790de0dae4d9f8fd50a5b5edf65f0858d165c4de0683f4a86cf3"
+  },
+  "checks": {
+    "online_patterns": {
+      "cases": 180,
+      "duplicate_pairs": 3389,
+      "duplicate_triples": 423,
+      "cap_failures": 0
+    },
+    "online_patterns_s3107": {
+      "cases": 60,
+      "duplicate_pairs": 1079,
+      "duplicate_triples": 147,
+      "cap_failures": 0
+    },
+    "online_patterns_s7411": {
+      "cases": 60,
+      "duplicate_pairs": 1171,
+      "duplicate_triples": 142,
+      "cap_failures": 0
+    }
+  },
+  "note": "Cap guarantee holds. The latest uniqueness guard compares 2-tuples against 3-tuples, so duplicate pairs/triples remain; the latest files were used unchanged as requested."
+}

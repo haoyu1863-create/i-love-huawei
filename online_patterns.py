@@ -20,13 +20,13 @@ def gen_online_patterns(count=180, seed=20261218):
                 edges.append((rng.randrange(v), v, rng.randint(1, 8)))
             for v in range(2, nv):
                 for u in range(v):
-                    if rng.random() < 0.08:
+                    if not any(a == u and b == v for a, b, _ in edges) and rng.random() < 0.08:
                         edges.append((u, v, rng.randint(1, 8)))
             edges.sort()
             total = sum(s for _, _, s in edges)
             if total > caps[0]:
-                scale = max(1, (total + caps[0] - 1) // caps[0])
-                edges = [(u, v, max(1, s // scale)) for u, v, s in edges]
+                caps[0] = total
+                caps.sort(reverse=True)
             if mode == 0:  # burst
                 arrival = rng.choice([0, 0, 0, 5, 10, 20])
             elif mode == 1:  # uniform

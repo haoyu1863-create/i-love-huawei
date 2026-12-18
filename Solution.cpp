@@ -1,9 +1,19 @@
 #include <bits/stdc++.h>
 using namespace std;
 
+#ifndef E14_A1
+#define E14_A1 1
+#endif
+#ifndef E14_A2
+#define E14_A2 1
+#endif
+
 #define READY_MODE 2
 #define ADMIT_MODE 1
-#define SORT_MODE 6
+
+#ifndef E15_SORT_MODE
+#define E15_SORT_MODE 3
+#endif
 
 
 struct TokenInput {
@@ -43,6 +53,50 @@ struct TokenInput {
 };
 static TokenInput in;
 
+// E15_SORT_MODE: 0=criticalPath, 1=estimatedRemaining, 2=criticalPath/sumDur,
+// 3=sumDur/criticalPath, 4=criticalPath/totalTensor, 5=totalTensor/criticalPath,
+// 6=arrival/criticalPath (oldest first), 7=criticalPath/arrival.
+template <class Task>
+static bool e15AdmissionLess(const Task &x, const Task &y) {
+#if E15_SORT_MODE == 0
+    if (x.criticalPath != y.criticalPath) return x.criticalPath < y.criticalPath;
+#elif E15_SORT_MODE == 1
+    if (x.estimatedRemaining != y.estimatedRemaining) return x.estimatedRemaining < y.estimatedRemaining;
+    if (x.criticalPath != y.criticalPath) return x.criticalPath < y.criticalPath;
+#elif E15_SORT_MODE == 2
+    if (x.criticalPath != y.criticalPath) return x.criticalPath < y.criticalPath;
+    if (x.sumDur != y.sumDur) return x.sumDur < y.sumDur;
+    if (x.totalTensor != y.totalTensor) return x.totalTensor < y.totalTensor;
+    if (x.arrival != y.arrival) return x.arrival < y.arrival;
+#elif E15_SORT_MODE == 3
+    if (x.sumDur != y.sumDur) return x.sumDur < y.sumDur;
+    if (x.criticalPath != y.criticalPath) return x.criticalPath < y.criticalPath;
+    if (x.totalTensor != y.totalTensor) return x.totalTensor < y.totalTensor;
+    if (x.arrival != y.arrival) return x.arrival < y.arrival;
+#elif E15_SORT_MODE == 4
+    if (x.criticalPath != y.criticalPath) return x.criticalPath < y.criticalPath;
+    if (x.totalTensor != y.totalTensor) return x.totalTensor < y.totalTensor;
+    if (x.sumDur != y.sumDur) return x.sumDur < y.sumDur;
+    if (x.arrival != y.arrival) return x.arrival < y.arrival;
+#elif E15_SORT_MODE == 5
+    if (x.totalTensor != y.totalTensor) return x.totalTensor < y.totalTensor;
+    if (x.criticalPath != y.criticalPath) return x.criticalPath < y.criticalPath;
+    if (x.sumDur != y.sumDur) return x.sumDur < y.sumDur;
+    if (x.arrival != y.arrival) return x.arrival < y.arrival;
+#elif E15_SORT_MODE == 6
+    if (x.arrival != y.arrival) return x.arrival < y.arrival;
+    if (x.criticalPath != y.criticalPath) return x.criticalPath < y.criticalPath;
+    if (x.sumDur != y.sumDur) return x.sumDur < y.sumDur;
+    if (x.totalTensor != y.totalTensor) return x.totalTensor < y.totalTensor;
+#elif E15_SORT_MODE == 7
+    if (x.criticalPath != y.criticalPath) return x.criticalPath < y.criticalPath;
+    if (x.arrival != y.arrival) return x.arrival < y.arrival;
+    if (x.sumDur != y.sumDur) return x.sumDur < y.sumDur;
+    if (x.totalTensor != y.totalTensor) return x.totalTensor < y.totalTensor;
+#endif
+    return x.id < y.id;
+}
+
 namespace adaptive {
 
 using ll = long long;
@@ -61,6 +115,9 @@ struct Task {
     vector<char> state; // 0 waiting, 1 ready, 2 running, 3 done
     ll totalTensor = 0;
     ll sumDur = 0;
+    ll criticalPath = 0;
+    ll estimatedRemaining = 0;
+    ll minFeasibleMemory = 0;
 };
 
 struct ReadyItem {
@@ -101,6 +158,8 @@ static vector<ll> capacities;
 static vector<GPU> gpus;
 static unordered_map<int, Task> tasks;
 static vector<int> waiting;
+static bool waitingDirty = true;
+static ll waitingMinMemory = LLONG_MAX;
 static priority_queue<tuple<int, int, int, int>, vector<tuple<int, int, int, int>>, greater<tuple<int, int, int, int>>> runningEvents;
 
 static void prepareTask(Task &task) {
@@ -115,19 +174,23 @@ static void prepareTask(Task &task) {
         task.succ[e.u].push_back(e.v);
         task.totalTensor += e.size;
     }
+    task.minFeasibleMemory = task.totalTensor;
     task.crit.assign(task.n, 0);
+    task.criticalPath = 0;
     for (int v = task.n - 1; v >= 0; --v) {
         int best = 0;
         for (int w : task.succ[v]) best = max(best, task.crit[w]);
         task.crit[v] = task.dur[v] + best;
+        task.criticalPath = max(task.criticalPath, (ll)task.crit[v]);
     }
+    task.estimatedRemaining = max(task.criticalPath, (task.sumDur + B - 1) / B);
 }
 
 static int chooseGPU(const Task &task, int mode) {
     int best = -1;
     ll bestScore = LLONG_MAX;
     for (int g = 0; g < K; ++g) {
-        if (gpus[g].cap - gpus[g].reserved < task.totalTensor) continue;
+        if (gpus[g].cap - gpus[g].reserved < task.minFeasibleMemory) continue;
         ll score;
         if (mode == 0) {
             // Baseline-like best fit: larger GPU index first.
@@ -146,35 +209,30 @@ static int chooseGPU(const Task &task, int mode) {
 }
 
 static void admitTasks(int /*t*/, int mode) {
-    sort(waiting.begin(), waiting.end(), [&](int a, int b) {
-        const Task &x = tasks[a], &y = tasks[b];
-        ll wx = 0, wy = 0;
-        for (int d : x.dur) wx += d;
-        for (int d : y.dur) wy += d;
-#if SORT_MODE == 0
-        if (x.totalTensor != y.totalTensor) return x.totalTensor < y.totalTensor;
-#elif SORT_MODE == 1
-        if (x.totalTensor != y.totalTensor) return x.totalTensor > y.totalTensor;
-#elif SORT_MODE == 2
-        if (x.crit[0] != y.crit[0]) return x.crit[0] > y.crit[0];
-#elif SORT_MODE == 3
-        if (wx != wy) return wx > wy;
-#elif SORT_MODE == 4
-        if (x.arrival != y.arrival) return x.arrival < y.arrival;
-#elif SORT_MODE == 5
-        if (x.totalTensor != y.totalTensor) return x.totalTensor < y.totalTensor;
-        if (x.crit[0] != y.crit[0]) return x.crit[0] > y.crit[0];
-#elif SORT_MODE == 6
-        if (wx != wy) return wx < wy;
-#endif
-        return x.id < y.id;
-    });
+    if (waiting.empty()) {
+        waitingDirty = false;
+        waitingMinMemory = LLONG_MAX;
+        return;
+    }
+    ll maxFree = 0;
+    for (int g = 0; g < K; ++g) maxFree = max(maxFree, gpus[g].cap - gpus[g].reserved);
+    if (maxFree < waitingMinMemory) return;
+
+    // Priority fields are immutable after input, so only arrivals dirty the order.
+    if (waitingDirty) {
+        sort(waiting.begin(), waiting.end(), [&](int a, int b) {
+            return e15AdmissionLess(tasks[a], tasks[b]);
+        });
+        waitingDirty = false;
+    }
     vector<int> still;
+    ll nextMinMemory = LLONG_MAX;
     for (int id : waiting) {
         Task &task = tasks[id];
         int g = chooseGPU(task, mode);
         if (g < 0) {
             still.push_back(id);
+            nextMinMemory = min(nextMinMemory, task.minFeasibleMemory);
             continue;
         }
         gpus[g].reserved += task.totalTensor;
@@ -187,6 +245,7 @@ static void admitTasks(int /*t*/, int mode) {
         }
     }
     waiting.swap(still);
+    waitingMinMemory = nextMinMemory;
 }
 
 struct ReleaseItem {
@@ -263,9 +322,9 @@ static vector<array<int, 4>> fastForward(int startT, int mode, ll totalKernels, 
     while (scheduled < totalKernels) {
         if (++iterations > totalKernels * 4 + 1000) break;
         auto releases = processCompletions(sim);
+        applyReleases(releases);
         admitTasks(sim, mode);
         auto decisions = launchReady(sim);
-        applyReleases(releases);
         for (auto &d : decisions) all.push_back(d);
         scheduled += decisions.size();
         if (scheduled >= totalKernels) break;
@@ -311,6 +370,8 @@ int adaptive_main(int N, int K_, int B_) {
             int taskId = task.id;
             tasks[taskId] = std::move(task);
             waiting.push_back(taskId);
+            waitingDirty = true;
+            waitingMinMemory = min(waitingMinMemory, tasks[taskId].minFeasibleMemory);
             ++arrived;
             totalKernels += tasks[taskId].n;
         }
@@ -323,9 +384,9 @@ int adaptive_main(int N, int K_, int B_) {
         }
 
         auto releases = processCompletions(t);
+        applyReleases(releases);
         admitTasks(t, admissionMode);
         auto decisions = launchReady(t);
-        applyReleases(releases);
         cout << decisions.size() << '\n';
         for (auto &d : decisions) cout << d[0] << ' ' << d[1] << ' ' << d[2] << ' ' << d[3] << '\n';
         cout.flush();
@@ -351,6 +412,9 @@ struct Task {
     vector<vector<int>> pred, succ;
     vector<int> crit;
     ll totalTensor = 0;
+    ll sumDur = 0;
+    ll criticalPath = 0;
+    ll estimatedRemaining = 0;
 };
 
 struct Event {
@@ -363,41 +427,60 @@ struct GPU {
     ll cap = 0;
     map<ll, Event> events;
     unordered_map<ll, pair<ll, int>> stateCache;
+    vector<ll> eventTimes;
+    vector<pair<ll, int>> prefixState;
     ll totalDelta = 0;
     int totalConc = 0;
 
     void clear() {
         events.clear();
         stateCache.clear();
+        eventTimes.clear();
+        prefixState.clear();
         totalDelta = 0;
         totalConc = 0;
     }
 
-    pair<ll, int> stateBefore(ll tm) {
-        if (events.empty() || tm > events.rbegin()->first) return {totalDelta, totalConc};
-        auto cached = stateCache.find(tm);
-        if (cached != stateCache.end()) return cached->second;
+    void rebuildIndex() {
+        eventTimes.clear();
+        prefixState.clear();
+        eventTimes.reserve(events.size());
+        prefixState.reserve(events.size() + 1);
         ll mem = 0;
         int conc = 0;
         for (const auto &[at, ev] : events) {
-            if (at >= tm) break;
+            eventTimes.push_back(at);
+            prefixState.push_back({mem, conc});
             mem += ev.pos - ev.neg;
             conc += ev.conc;
         }
-        stateCache.emplace(tm, make_pair(mem, conc));
-        return {mem, conc};
+        prefixState.push_back({mem, conc});
+        totalDelta = mem;
+        totalConc = conc;
+    }
+
+    pair<ll, int> stateBefore(ll tm) {
+        if (events.empty() || tm > eventTimes.back()) return {totalDelta, totalConc};
+        auto cached = stateCache.find(tm);
+        if (cached != stateCache.end()) return cached->second;
+        auto it = lower_bound(eventTimes.begin(), eventTimes.end(), tm);
+        pair<ll, int> state = prefixState[(size_t)(it - eventTimes.begin())];
+        stateCache.emplace(tm, state);
+        return state;
     }
 };
 
 struct Plan {
     vector<int> start;
     ll duration = 0, peak = 0, peakConc = 0;
+    int concurrency = 0;
     vector<pair<ll, Event>> events;
 };
 
 struct Candidate {
     bool ok = false;
     ll cost = INF, completion = INF, first = INF, begin = INF;
+    ll loadPressure = 0, memoryPressure = 0;
     int gpu = -1, variant = -1;
     Plan plan;
 };
@@ -415,17 +498,23 @@ static ll globalMakespan = 0, globalMaxFirst = 0;
 static void computeCriticalPath(Task &task) {
     task.crit.assign(task.n, 0);
     task.totalTensor = 0;
+    task.sumDur = 0;
+    task.criticalPath = 0;
+    for (int d : task.dur) task.sumDur += d;
     for (const Edge &e : task.edges) task.totalTensor += e.size;
     for (int v = task.n - 1; v >= 0; --v) {
         int best = 0;
         for (int w : task.succ[v]) best = max(best, task.crit[w]);
         task.crit[v] = task.dur[v] + best;
+        task.criticalPath = max(task.criticalPath, (ll)task.crit[v]);
     }
+    task.estimatedRemaining = max(task.criticalPath, (task.sumDur + B - 1) / B);
 }
 
 static Plan makePlan(const Task &task, int variant, int concurrency = -1) {
     Plan plan;
     int limit = concurrency > 0 ? concurrency : B;
+    plan.concurrency = limit;
     plan.start.assign(task.n, -1);
     vector<int> indeg(task.n);
     for (int v = 0; v < task.n; ++v) indeg[v] = (int)task.pred[v].size();
@@ -474,7 +563,7 @@ static Plan makePlan(const Task &task, int variant, int concurrency = -1) {
     rawEvents.reserve(2 * (task.edges.size() + task.n));
     for (const Edge &e : task.edges) {
         rawEvents.push_back({plan.start[e.u], {e.size, 0, 0}});
-        rawEvents.push_back({plan.start[e.v] + task.dur[e.v], {0, e.size, 0}});
+        rawEvents.push_back({plan.start[e.v] + task.dur[e.v] - 1, {0, e.size, 0}});
     }
     for (int v = 0; v < task.n; ++v) {
         rawEvents.push_back({plan.start[v], {0, 0, 1}});
@@ -507,6 +596,38 @@ static Plan makePlan(const Task &task, int variant, int concurrency = -1) {
     return plan;
 }
 
+#if E14_A1
+// Between two consecutive alignments the merged event order, and therefore
+// feasibility, is unchanged.  Both the alignment and the following integer
+// start matter: at the alignment allocations precede releases, while one tick
+// later the release is already reflected in stateBefore(begin).
+static ll nextCriticalBegin(const GPU &gpu, const Plan &plan, ll begin) {
+    ll next = INF;
+    for (const auto &[gpuTime, ev] : gpu.events) {
+        if (gpuTime < begin) continue;
+        ll maxOffset = gpuTime - begin - 1;
+        auto it = upper_bound(plan.events.begin(), plan.events.end(), maxOffset,
+                              [](ll value, const pair<ll, Event> &item) {
+                                  return value < item.first;
+                              });
+        if (it != plan.events.begin()) {
+            --it;
+            next = min(next, gpuTime - it->first);
+        }
+        maxOffset = gpuTime - begin;
+        it = upper_bound(plan.events.begin(), plan.events.end(), maxOffset,
+                         [](ll value, const pair<ll, Event> &item) {
+                             return value < item.first;
+                         });
+        if (it != plan.events.begin()) {
+            --it;
+            next = min(next, gpuTime - it->first + 1);
+        }
+    }
+    return next;
+}
+#endif
+
 static bool profileFits(GPU &gpu, const Plan &plan, ll begin, ll &jump) {
     ll end = begin + plan.duration;
     auto [mem, conc] = gpu.stateBefore(begin);
@@ -534,11 +655,22 @@ static bool profileFits(GPU &gpu, const Plan &plan, ll begin, ll &jump) {
         mem -= neg;
         if (mem < 0 || conc < 0 || mem > gpu.cap || conc > B) bad = true;
         if (bad && mem >= 0 && conc >= 0 && mem <= gpu.cap && conc <= B) {
+#if E14_A1
+            jump = nextCriticalBegin(gpu, plan, begin);
+#else
             jump = (tm == begin ? begin + 1 : tm);
+#endif
             return false;
         }
     }
-    if (bad) { jump = end + 1; return false; }
+    if (bad) {
+#if E14_A1
+        jump = nextCriticalBegin(gpu, plan, begin);
+#else
+        jump = end + 1;
+#endif
+        return false;
+    }
     jump = begin + 1; return true;
 }
 
@@ -555,6 +687,31 @@ static ll earliestProfileFit(GPU &gpu, const Plan &plan, ll minBegin) {
     return INF;
 }
 
+static pair<ll, ll> placementPressure(GPU &gpu, const Plan &plan, ll begin) {
+    auto [mem, conc] = gpu.stateBefore(begin);
+    auto at = gpu.events.find(begin);
+    if (at != gpu.events.end()) {
+        mem += at->second.pos;
+        conc += at->second.conc;
+    }
+    ll load = (conc + plan.peakConc) * 1000 / max(1, B);
+    ll memory = (mem + plan.peak) * 1000 / max(1LL, gpu.cap);
+    return {load, memory};
+}
+
+static bool betterCandidate(const Candidate &next, const Candidate &best) {
+    if (!best.ok) return true;
+    if (next.cost != best.cost) return next.cost < best.cost;
+#if E14_A2
+    if (next.loadPressure != best.loadPressure) return next.loadPressure < best.loadPressure;
+    if (next.memoryPressure != best.memoryPressure) return next.memoryPressure < best.memoryPressure;
+#endif
+    if (next.completion != best.completion) return next.completion < best.completion;
+    if (next.begin != best.begin) return next.begin < best.begin;
+    if (capacities[next.gpu] != capacities[best.gpu]) return capacities[next.gpu] < capacities[best.gpu];
+    return next.variant < best.variant;
+}
+
 static Candidate evaluateTask(const Task &task, int currentT) {
     Candidate best;
     static constexpr int smallVariants[] = {0, 1, 2, 3, 4, 5, 6, 7};
@@ -562,25 +719,35 @@ static Candidate evaluateTask(const Task &task, int currentT) {
     bool dense = task.n >= 200 || task.m >= 600;
     const int *variants = dense ? denseVariants : smallVariants;
     int variantCount = dense ? 3 : 8;
-    vector<Plan> plans;
-    plans.reserve(variantCount);
-    for (int i = 0; i < variantCount; ++i) plans.push_back(makePlan(task, variants[i]));
-    for (int v = 0; v < (int)plans.size(); ++v) {
-        const Plan &plan = plans[v];
-        for (int g = 0; g < K; ++g) {
-            if (plan.peak > gpus[g].cap || plan.peakConc > B) continue;
-            ll begin = earliestProfileFit(gpus[g], plan, (ll)currentT + 1);
-            if (begin >= INF) continue;
-            ll completion = begin + plan.duration - 1;
-            ll first = begin - task.arrival;
-            ll nm = max(globalMakespan, completion), nf = max(globalMaxFirst, first);
-            ll cost = (completion - task.arrival) + (nm - globalMakespan) + (nf - globalMaxFirst);
-            if (!best.ok || cost < best.cost ||
-                (cost == best.cost && completion < best.completion) ||
-                (cost == best.cost && completion == best.completion && capacities[g] < capacities[best.gpu]) ||
-                (cost == best.cost && completion == best.completion && capacities[g] == capacities[best.gpu] && begin < best.begin)) {
-                best.ok = true; best.cost = cost; best.completion = completion; best.first = first;
-                best.begin = begin; best.gpu = g; best.variant = variants[v]; best.plan = plan;
+    vector<int> limits;
+#if E14_A2
+    limits.push_back(1);
+    while (limits.back() * 2 < B) limits.push_back(limits.back() * 2);
+    if (limits.back() != B) limits.push_back(B);
+#else
+    limits.push_back(B);
+#endif
+    for (int vi = 0; vi < variantCount; ++vi) {
+        for (int limit : limits) {
+            Plan plan = makePlan(task, variants[vi], limit);
+            for (int g = 0; g < K; ++g) {
+                if (plan.peak > gpus[g].cap || plan.peakConc > B) continue;
+                ll begin = earliestProfileFit(gpus[g], plan, (ll)currentT + 1);
+                if (begin >= INF) continue;
+                Candidate next;
+                next.ok = true;
+                next.completion = begin + plan.duration - 1;
+                next.first = begin - task.arrival;
+                ll nm = max(globalMakespan, next.completion), nf = max(globalMaxFirst, next.first);
+                next.cost = (next.completion - task.arrival) + (nm - globalMakespan) + (nf - globalMaxFirst);
+                auto [load, memory] = placementPressure(gpus[g], plan, begin);
+                next.loadPressure = load;
+                next.memoryPressure = memory;
+                next.begin = begin;
+                next.gpu = g;
+                next.variant = variants[vi];
+                next.plan = plan;
+                if (betterCandidate(next, best)) best = std::move(next);
             }
         }
     }
@@ -649,6 +816,7 @@ static void addPlanToCalendars(const Candidate &cand) {
         if (dst.empty()) gpu.events.erase(at);
     }
     gpu.stateCache.clear();
+    gpu.rebuildIndex();
 }
 
 static void rebuildCalendars(const vector<Commit> &committed) {
@@ -656,13 +824,14 @@ static void rebuildCalendars(const vector<Commit> &committed) {
     for (const auto &c : committed) addPlanToCalendars(c.cand);
 }
 
-static void replan(vector<Task> &pending, vector<Candidate> &candidates, const vector<Commit> &committed, int currentT) {
+static void replan(vector<Task> &pending, vector<Candidate> &candidates, const vector<Commit> &committed, int currentT, bool sortPending) {
     rebuildCalendars(committed);
     ll savedMakespan = globalMakespan, savedMaxFirst = globalMaxFirst;
-    sort(pending.begin(), pending.end(), [](const Task &a, const Task &b) {
-        if (a.totalTensor != b.totalTensor) return a.totalTensor < b.totalTensor;
-        return a.id < b.id;
-    });
+    if (sortPending) {
+        sort(pending.begin(), pending.end(), [](const Task &a, const Task &b) {
+            return e15AdmissionLess(a, b);
+        });
+    }
     candidates.assign(pending.size(), Candidate());
     for (int i = 0; i < (int)pending.size(); ++i) {
         Candidate best = evaluateTask(pending[i], currentT);
@@ -740,12 +909,12 @@ int rolling_main(int N, int K_, int B_) {
                 appendFast(pending, candidates, oldPendingCount, t);
                 dirty = false;
             } else {
-                replan(pending, candidates, committed, t);
+                replan(pending, candidates, committed, t, true);
                 dirty = false;
             }
         }
         if (dirty && !fastMode) {
-            replan(pending, candidates, committed, t);
+            replan(pending, candidates, committed, t, false);
             dirty = false;
         }
 
@@ -934,13 +1103,13 @@ static bool validateSchedule(const Problem &p, Schedule &s) {
     for (const Edge &e : p.edges) {
         int gu = s.gpu[e.u], gv = s.gpu[e.v];
         ll su = s.start[e.u], sv = s.start[e.v];
-        ll fv = (ll)sv + p.nodes[e.v].dur;
+        ll fv = (ll)sv + p.nodes[e.v].dur - 1;
         if (gu == gv) {
             events[gu].push_back({su, e.size, 0, 0});
             events[gu].push_back({fv, 0, e.size, 0});
         } else {
             events[gu].push_back({su, e.size, 0, 0});
-            events[gu].push_back({sv + 1, 0, e.size, 0});
+            events[gu].push_back({sv, 0, e.size, 0});
             events[gv].push_back({sv, e.size, 0, 0});
             events[gv].push_back({fv, 0, e.size, 0});
         }
@@ -1150,10 +1319,10 @@ static Simulation simulate(const Problem &p, const Config &cfg, chrono::steady_c
             const Edge &e = p.edges[ei];
             int pg = s.gpu[e.u];
             if (pg == g) {
-                releases.push({finish, g, e.size});
+                releases.push({finish - 1, g, e.size});
             } else {
-                releases.push({now + 1, pg, e.size});
-                releases.push({finish, g, e.size});
+                releases.push({now, pg, e.size});
+                releases.push({finish - 1, g, e.size});
             }
         }
         return true;
