@@ -1817,7 +1817,7 @@ int offline_main(int N, int K_, int B_) {
     int attempts = max(0, envInt("OFFLINE_AGENT_ATTEMPTS", defaultAttempts));
     if (offlineAttemptOverride >= 0) attempts = offlineAttemptOverride;
 
-    const size_t beamWidth = (size_t)max(1, envInt("ADV_BEAM_WIDTH", 8));
+    const size_t beamWidth = (size_t)max(1, envInt("ADV_BEAM_WIDTH", 16));
     vector<Schedule> beam;
     auto consider = [&](Simulation &&cand, bool keepInBeam) {
         if (!cand.ok) return;

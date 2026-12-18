@@ -1,0 +1,1479 @@
+{
+  "generated_at": "2026-12-19T04:48:03",
+  "timeout_seconds": 0.95,
+  "solver": "D:\\huawei\\e18_solution.exe",
+  "reference": "D:\\huawei\\Solution.exe",
+  "solver_sha256": "b4f30696ecacafabb1ed073a68220dc135922e50c097a0bfcfbab1cd82f8763a",
+  "reference_sha256": "ccb899cbb8c45b7ed74c25e1527044195218f2959d8f7c7c35a1bbc89987fe90",
+  "source": "D:\\huawei\\e17_tree_solution.cpp",
+  "source_sha256": "c5cfd51b685a5da186dc8333a40a032049d0e1808548c8cfa3a5b56e26d19c61",
+  "compile_command": "D:/huawei/w64devkit/w64devkit/bin/g++.exe -std=c++17 -O2 -static e17_tree_solution.cpp -o e17_tree_solution.exe",
+  "output_path": "D:\\huawei\\e18_quick_results.json",
+  "suites": {
+    "tree_special": {
+      "summary": {
+        "cases": 12,
+        "reference_valid": 12,
+        "reference_invalid": 0,
+        "reference_timeouts": 0,
+        "solver_valid": 12,
+        "solver_invalid": 0,
+        "solver_only_invalid": 0,
+        "shared_invalid": 0,
+        "solver_timeouts": 0,
+        "reference_score_avg": 1.3469616417524855,
+        "solver_score_avg": 1.3469616417524855,
+        "score_delta_avg": 0.0,
+        "score_delta_pct": 0.0,
+        "wins": 0,
+        "ties": 12,
+        "losses": 0,
+        "reference_runtime_avg": 0.09698255833427538,
+        "reference_runtime_max": 0.22004260000539944,
+        "solver_runtime_avg": 0.11341684999812666,
+        "solver_runtime_max": 0.2302705999900354,
+        "baseline_skipped": 0
+      },
+      "skipped": [],
+      "rows": [
+        {
+          "index": 0,
+          "tasks": 40,
+          "gpus": 6,
+          "concurrency": 8,
+          "kernels": 2292,
+          "edges": 2252,
+          "baseline": 114630,
+          "reference": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 59239,
+            "seconds": 0.01990220000152476,
+            "stderr": "",
+            "score": 1.4832155631161128
+          },
+          "solver": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 59239,
+            "seconds": 0.17715279999538325,
+            "stderr": "",
+            "score": 1.4832155631161128
+          },
+          "score_delta": 0.0
+        },
+        {
+          "index": 1,
+          "tasks": 23,
+          "gpus": 6,
+          "concurrency": 3,
+          "kernels": 1247,
+          "edges": 1224,
+          "baseline": 24075,
+          "reference": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 26229,
+            "seconds": 0.1324250000034226,
+            "stderr": "",
+            "score": 0.9105295950155763
+          },
+          "solver": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 26229,
+            "seconds": 0.14728879999893252,
+            "stderr": "",
+            "score": 0.9105295950155763
+          },
+          "score_delta": 0.0
+        },
+        {
+          "index": 2,
+          "tasks": 11,
+          "gpus": 6,
+          "concurrency": 8,
+          "kernels": 529,
+          "edges": 518,
+          "baseline": 2252,
+          "reference": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 885,
+            "seconds": 0.04453749999811407,
+            "stderr": "",
+            "score": 1.6070159857904085
+          },
+          "solver": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 885,
+            "seconds": 0.04380709999531973,
+            "stderr": "",
+            "score": 1.6070159857904085
+          },
+          "score_delta": 0.0
+        },
+        {
+          "index": 3,
+          "tasks": 22,
+          "gpus": 1,
+          "concurrency": 2,
+          "kernels": 1287,
+          "edges": 1265,
+          "baseline": 44452,
+          "reference": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 48348,
+            "seconds": 0.014630499994382262,
+            "stderr": "",
+            "score": 0.9123548996670566
+          },
+          "solver": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 48348,
+            "seconds": 0.014011299994308501,
+            "stderr": "",
+            "score": 0.9123548996670566
+          },
+          "score_delta": 0.0
+        },
+        {
+          "index": 4,
+          "tasks": 12,
+          "gpus": 3,
+          "concurrency": 4,
+          "kernels": 679,
+          "edges": 667,
+          "baseline": 15108,
+          "reference": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 5024,
+            "seconds": 0.08465779999096412,
+            "stderr": "",
+            "score": 1.6674609478422027
+          },
+          "solver": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 5024,
+            "seconds": 0.08725119999144226,
+            "stderr": "",
+            "score": 1.6674609478422027
+          },
+          "score_delta": 0.0
+        },
+        {
+          "index": 5,
+          "tasks": 13,
+          "gpus": 6,
+          "concurrency": 3,
+          "kernels": 718,
+          "edges": 705,
+          "baseline": 9256,
+          "reference": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 9649,
+            "seconds": 0.08461710000119638,
+            "stderr": "",
+            "score": 0.9575410544511668
+          },
+          "solver": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 9649,
+            "seconds": 0.08569510000234004,
+            "stderr": "",
+            "score": 0.9575410544511668
+          },
+          "score_delta": 0.0
+        },
+        {
+          "index": 6,
+          "tasks": 19,
+          "gpus": 7,
+          "concurrency": 1,
+          "kernels": 1128,
+          "edges": 1109,
+          "baseline": 58713,
+          "reference": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 21693,
+            "seconds": 0.16587900000740774,
+            "stderr": "",
+            "score": 1.630524756016555
+          },
+          "solver": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 21693,
+            "seconds": 0.17640759999630973,
+            "stderr": "",
+            "score": 1.630524756016555
+          },
+          "score_delta": 0.0
+        },
+        {
+          "index": 7,
+          "tasks": 33,
+          "gpus": 4,
+          "concurrency": 7,
+          "kernels": 1956,
+          "edges": 1923,
+          "baseline": 25157,
+          "reference": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 11999,
+            "seconds": 0.22004260000539944,
+            "stderr": "",
+            "score": 1.5230353380768773
+          },
+          "solver": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 11999,
+            "seconds": 0.2302705999900354,
+            "stderr": "",
+            "score": 1.5230353380768773
+          },
+          "score_delta": 0.0
+        },
+        {
+          "index": 8,
+          "tasks": 6,
+          "gpus": 5,
+          "concurrency": 6,
+          "kernels": 362,
+          "edges": 356,
+          "baseline": 6524,
+          "reference": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 3095,
+            "seconds": 0.01644490000035148,
+            "stderr": "",
+            "score": 1.5255977927651747
+          },
+          "solver": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 3095,
+            "seconds": 0.01534140000876505,
+            "stderr": "",
+            "score": 1.5255977927651747
+          },
+          "score_delta": 0.0
+        },
+        {
+          "index": 9,
+          "tasks": 23,
+          "gpus": 8,
+          "concurrency": 7,
+          "kernels": 1410,
+          "edges": 1387,
+          "baseline": 13907,
+          "reference": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 15991,
+            "seconds": 0.015518000000156462,
+            "stderr": "",
+            "score": 0.8501474077802545
+          },
+          "solver": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 15991,
+            "seconds": 0.014079700005822815,
+            "stderr": "",
+            "score": 0.8501474077802545
+          },
+          "score_delta": 0.0
+        },
+        {
+          "index": 10,
+          "tasks": 14,
+          "gpus": 6,
+          "concurrency": 5,
+          "kernels": 852,
+          "edges": 838,
+          "baseline": 8143,
+          "reference": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 3154,
+            "seconds": 0.18630190000112634,
+            "stderr": "",
+            "score": 1.61267346186909
+          },
+          "solver": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 3154,
+            "seconds": 0.18816000000515487,
+            "stderr": "",
+            "score": 1.61267346186909
+          },
+          "score_delta": 0.0
+        },
+        {
+          "index": 11,
+          "tasks": 30,
+          "gpus": 7,
+          "concurrency": 4,
+          "kernels": 1704,
+          "edges": 1674,
+          "baseline": 32705,
+          "reference": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 16894,
+            "seconds": 0.17883420000725891,
+            "stderr": "",
+            "score": 1.4834428986393517
+          },
+          "solver": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 16894,
+            "seconds": 0.18153659999370575,
+            "stderr": "",
+            "score": 1.4834428986393517
+          },
+          "score_delta": 0.0
+        }
+      ]
+    },
+    "tree_online": {
+      "summary": {
+        "cases": 12,
+        "reference_valid": 12,
+        "reference_invalid": 0,
+        "reference_timeouts": 0,
+        "solver_valid": 12,
+        "solver_invalid": 0,
+        "solver_only_invalid": 0,
+        "shared_invalid": 0,
+        "solver_timeouts": 0,
+        "reference_score_avg": 1.2943770310247167,
+        "solver_score_avg": 1.2943770310247167,
+        "score_delta_avg": 0.0,
+        "score_delta_pct": 0.0,
+        "wins": 0,
+        "ties": 12,
+        "losses": 0,
+        "reference_runtime_avg": 0.1100398083338708,
+        "reference_runtime_max": 0.4532801000023028,
+        "solver_runtime_avg": 0.1127815083321669,
+        "solver_runtime_max": 0.4704370999970706,
+        "baseline_skipped": 0
+      },
+      "skipped": [],
+      "rows": [
+        {
+          "index": 0,
+          "tasks": 3,
+          "gpus": 1,
+          "concurrency": 1,
+          "kernels": 46,
+          "edges": 43,
+          "baseline": 1266,
+          "reference": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 1207,
+            "seconds": 0.015678600000683218,
+            "stderr": "",
+            "score": 1.0466034755134281
+          },
+          "solver": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 1207,
+            "seconds": 0.014072700010729022,
+            "stderr": "",
+            "score": 1.0466034755134281
+          },
+          "score_delta": 0.0
+        },
+        {
+          "index": 1,
+          "tasks": 7,
+          "gpus": 3,
+          "concurrency": 6,
+          "kernels": 139,
+          "edges": 132,
+          "baseline": 1108,
+          "reference": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 618,
+            "seconds": 0.02230500000587199,
+            "stderr": "",
+            "score": 1.4422382671480145
+          },
+          "solver": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 618,
+            "seconds": 0.022727699993993156,
+            "stderr": "",
+            "score": 1.4422382671480145
+          },
+          "score_delta": 0.0
+        },
+        {
+          "index": 2,
+          "tasks": 30,
+          "gpus": 5,
+          "concurrency": 2,
+          "kernels": 438,
+          "edges": 408,
+          "baseline": 9927,
+          "reference": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 4955,
+            "seconds": 0.4532801000023028,
+            "stderr": "",
+            "score": 1.500856250629596
+          },
+          "solver": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 4955,
+            "seconds": 0.4704370999970706,
+            "stderr": "",
+            "score": 1.500856250629596
+          },
+          "score_delta": 0.0
+        },
+        {
+          "index": 3,
+          "tasks": 13,
+          "gpus": 4,
+          "concurrency": 5,
+          "kernels": 229,
+          "edges": 216,
+          "baseline": 1146,
+          "reference": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 911,
+            "seconds": 0.06006600000546314,
+            "stderr": "",
+            "score": 1.2050610820244327
+          },
+          "solver": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 911,
+            "seconds": 0.0646575999999186,
+            "stderr": "",
+            "score": 1.2050610820244327
+          },
+          "score_delta": 0.0
+        },
+        {
+          "index": 4,
+          "tasks": 14,
+          "gpus": 4,
+          "concurrency": 8,
+          "kernels": 159,
+          "edges": 145,
+          "baseline": 1193,
+          "reference": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 727,
+            "seconds": 0.027130700007546693,
+            "stderr": "",
+            "score": 1.3906119027661359
+          },
+          "solver": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 727,
+            "seconds": 0.026337899995269254,
+            "stderr": "",
+            "score": 1.3906119027661359
+          },
+          "score_delta": 0.0
+        },
+        {
+          "index": 5,
+          "tasks": 17,
+          "gpus": 6,
+          "concurrency": 6,
+          "kernels": 261,
+          "edges": 244,
+          "baseline": 2294,
+          "reference": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 1090,
+            "seconds": 0.05984290000924375,
+            "stderr": "",
+            "score": 1.5248474280732345
+          },
+          "solver": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 1090,
+            "seconds": 0.06135510001331568,
+            "stderr": "",
+            "score": 1.5248474280732345
+          },
+          "score_delta": 0.0
+        },
+        {
+          "index": 6,
+          "tasks": 9,
+          "gpus": 2,
+          "concurrency": 5,
+          "kernels": 157,
+          "edges": 148,
+          "baseline": 937,
+          "reference": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 921,
+            "seconds": 0.028480599998147227,
+            "stderr": "",
+            "score": 1.017075773745998
+          },
+          "solver": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 921,
+            "seconds": 0.028100499999709427,
+            "stderr": "",
+            "score": 1.017075773745998
+          },
+          "score_delta": 0.0
+        },
+        {
+          "index": 7,
+          "tasks": 22,
+          "gpus": 5,
+          "concurrency": 3,
+          "kernels": 363,
+          "edges": 341,
+          "baseline": 3605,
+          "reference": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 2637,
+            "seconds": 0.3007534999924246,
+            "stderr": "",
+            "score": 1.2685159500693481
+          },
+          "solver": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 2637,
+            "seconds": 0.30452219999278896,
+            "stderr": "",
+            "score": 1.2685159500693481
+          },
+          "score_delta": 0.0
+        },
+        {
+          "index": 8,
+          "tasks": 8,
+          "gpus": 6,
+          "concurrency": 4,
+          "kernels": 157,
+          "edges": 149,
+          "baseline": 679,
+          "reference": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 499,
+            "seconds": 0.02493089999188669,
+            "stderr": "",
+            "score": 1.2650957290132547
+          },
+          "solver": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 499,
+            "seconds": 0.031006700010038912,
+            "stderr": "",
+            "score": 1.2650957290132547
+          },
+          "score_delta": 0.0
+        },
+        {
+          "index": 9,
+          "tasks": 27,
+          "gpus": 8,
+          "concurrency": 5,
+          "kernels": 433,
+          "edges": 406,
+          "baseline": 2321,
+          "reference": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 1896,
+            "seconds": 0.22283909999532625,
+            "stderr": "",
+            "score": 1.1831107281344249
+          },
+          "solver": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 1896,
+            "seconds": 0.22379259999433998,
+            "stderr": "",
+            "score": 1.1831107281344249
+          },
+          "score_delta": 0.0
+        },
+        {
+          "index": 10,
+          "tasks": 14,
+          "gpus": 8,
+          "concurrency": 4,
+          "kernels": 205,
+          "edges": 191,
+          "baseline": 851,
+          "reference": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 749,
+            "seconds": 0.03097199999319855,
+            "stderr": "",
+            "score": 1.1198589894242068
+          },
+          "solver": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 749,
+            "seconds": 0.030302899991511367,
+            "stderr": "",
+            "score": 1.1198589894242068
+          },
+          "score_delta": 0.0
+        },
+        {
+          "index": 11,
+          "tasks": 12,
+          "gpus": 3,
+          "concurrency": 1,
+          "kernels": 165,
+          "edges": 153,
+          "baseline": 7349,
+          "reference": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 3170,
+            "seconds": 0.07419830000435468,
+            "stderr": "",
+            "score": 1.5686487957545245
+          },
+          "solver": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 3170,
+            "seconds": 0.07606509998731781,
+            "stderr": "",
+            "score": 1.5686487957545245
+          },
+          "score_delta": 0.0
+        }
+      ]
+    },
+    "tree_all_at_once": {
+      "summary": {
+        "cases": 12,
+        "reference_valid": 12,
+        "reference_invalid": 0,
+        "reference_timeouts": 0,
+        "solver_valid": 12,
+        "solver_invalid": 0,
+        "solver_only_invalid": 0,
+        "shared_invalid": 0,
+        "solver_timeouts": 0,
+        "reference_score_avg": 1.4045892511968967,
+        "solver_score_avg": 1.4045892511968967,
+        "score_delta_avg": 0.0,
+        "score_delta_pct": 0.0,
+        "wins": 0,
+        "ties": 12,
+        "losses": 0,
+        "reference_runtime_avg": 0.44220584166638827,
+        "reference_runtime_max": 0.6677240999997593,
+        "solver_runtime_avg": 0.44225664999855024,
+        "solver_runtime_max": 0.6647578999982215,
+        "baseline_skipped": 0
+      },
+      "skipped": [],
+      "rows": [
+        {
+          "index": 0,
+          "tasks": 10,
+          "gpus": 2,
+          "concurrency": 6,
+          "kernels": 150,
+          "edges": 140,
+          "baseline": 1691,
+          "reference": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 830,
+            "seconds": 0.47245939999993425,
+            "stderr": "",
+            "score": 1.5091661738616202
+          },
+          "solver": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 830,
+            "seconds": 0.4668143000017153,
+            "stderr": "",
+            "score": 1.5091661738616202
+          },
+          "score_delta": 0.0
+        },
+        {
+          "index": 1,
+          "tasks": 20,
+          "gpus": 1,
+          "concurrency": 2,
+          "kernels": 216,
+          "edges": 196,
+          "baseline": 8342,
+          "reference": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 6940,
+            "seconds": 0.6676842000015313,
+            "stderr": "",
+            "score": 1.1680652121793336
+          },
+          "solver": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 6940,
+            "seconds": 0.6643120999942767,
+            "stderr": "",
+            "score": 1.1680652121793336
+          },
+          "score_delta": 0.0
+        },
+        {
+          "index": 2,
+          "tasks": 3,
+          "gpus": 1,
+          "concurrency": 6,
+          "kernels": 50,
+          "edges": 47,
+          "baseline": 416,
+          "reference": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 227,
+            "seconds": 0.14939059999596793,
+            "stderr": "",
+            "score": 1.4543269230769231
+          },
+          "solver": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 227,
+            "seconds": 0.14924990000145044,
+            "stderr": "",
+            "score": 1.4543269230769231
+          },
+          "score_delta": 0.0
+        },
+        {
+          "index": 3,
+          "tasks": 11,
+          "gpus": 7,
+          "concurrency": 3,
+          "kernels": 213,
+          "edges": 202,
+          "baseline": 2386,
+          "reference": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 726,
+            "seconds": 0.6647515000076964,
+            "stderr": "",
+            "score": 1.6957250628667224
+          },
+          "solver": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 726,
+            "seconds": 0.664199799997732,
+            "stderr": "",
+            "score": 1.6957250628667224
+          },
+          "score_delta": 0.0
+        },
+        {
+          "index": 4,
+          "tasks": 27,
+          "gpus": 8,
+          "concurrency": 2,
+          "kernels": 397,
+          "edges": 370,
+          "baseline": 5478,
+          "reference": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 2729,
+            "seconds": 0.6677240999997593,
+            "stderr": "",
+            "score": 1.5018254837531946
+          },
+          "solver": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 2729,
+            "seconds": 0.6640728999918792,
+            "stderr": "",
+            "score": 1.5018254837531946
+          },
+          "score_delta": 0.0
+        },
+        {
+          "index": 5,
+          "tasks": 18,
+          "gpus": 3,
+          "concurrency": 1,
+          "kernels": 278,
+          "edges": 260,
+          "baseline": 12083,
+          "reference": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 5877,
+            "seconds": 0.6646062999934657,
+            "stderr": "",
+            "score": 1.513614168666722
+          },
+          "solver": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 5877,
+            "seconds": 0.6639255000045523,
+            "stderr": "",
+            "score": 1.513614168666722
+          },
+          "score_delta": 0.0
+        },
+        {
+          "index": 6,
+          "tasks": 15,
+          "gpus": 6,
+          "concurrency": 5,
+          "kernels": 198,
+          "edges": 183,
+          "baseline": 1025,
+          "reference": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 696,
+            "seconds": 0.6291617999959271,
+            "stderr": "",
+            "score": 1.3209756097560976
+          },
+          "solver": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 696,
+            "seconds": 0.6432141999976011,
+            "stderr": "",
+            "score": 1.3209756097560976
+          },
+          "score_delta": 0.0
+        },
+        {
+          "index": 7,
+          "tasks": 16,
+          "gpus": 7,
+          "concurrency": 8,
+          "kernels": 192,
+          "edges": 176,
+          "baseline": 1152,
+          "reference": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 691,
+            "seconds": 0.022650300001259893,
+            "stderr": "",
+            "score": 1.4001736111111112
+          },
+          "solver": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 691,
+            "seconds": 0.021534700004849583,
+            "stderr": "",
+            "score": 1.4001736111111112
+          },
+          "score_delta": 0.0
+        },
+        {
+          "index": 8,
+          "tasks": 10,
+          "gpus": 3,
+          "concurrency": 8,
+          "kernels": 131,
+          "edges": 121,
+          "baseline": 935,
+          "reference": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 528,
+            "seconds": 0.024994100007461384,
+            "stderr": "",
+            "score": 1.4352941176470588
+          },
+          "solver": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 528,
+            "seconds": 0.025158000004012138,
+            "stderr": "",
+            "score": 1.4352941176470588
+          },
+          "score_delta": 0.0
+        },
+        {
+          "index": 9,
+          "tasks": 17,
+          "gpus": 5,
+          "concurrency": 6,
+          "kernels": 267,
+          "edges": 250,
+          "baseline": 1387,
+          "reference": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 1038,
+            "seconds": 0.6634543999971356,
+            "stderr": "",
+            "score": 1.2516222062004325
+          },
+          "solver": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 1038,
+            "seconds": 0.6643399999884423,
+            "stderr": "",
+            "score": 1.2516222062004325
+          },
+          "score_delta": 0.0
+        },
+        {
+          "index": 10,
+          "tasks": 3,
+          "gpus": 3,
+          "concurrency": 5,
+          "kernels": 42,
+          "edges": 39,
+          "baseline": 184,
+          "reference": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 164,
+            "seconds": 0.016717399994377047,
+            "stderr": "",
+            "score": 1.108695652173913
+          },
+          "solver": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 164,
+            "seconds": 0.015500499997870065,
+            "stderr": "",
+            "score": 1.108695652173913
+          },
+          "score_delta": 0.0
+        },
+        {
+          "index": 11,
+          "tasks": 15,
+          "gpus": 6,
+          "concurrency": 2,
+          "kernels": 244,
+          "edges": 229,
+          "baseline": 3059,
+          "reference": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 1543,
+            "seconds": 0.662876000002143,
+            "stderr": "",
+            "score": 1.4955867930696307
+          },
+          "solver": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 1543,
+            "seconds": 0.6647578999982215,
+            "stderr": "",
+            "score": 1.4955867930696307
+          },
+          "score_delta": 0.0
+        }
+      ]
+    },
+    "random_online": {
+      "summary": {
+        "cases": 12,
+        "reference_valid": 12,
+        "reference_invalid": 0,
+        "reference_timeouts": 0,
+        "solver_valid": 12,
+        "solver_invalid": 0,
+        "solver_only_invalid": 0,
+        "shared_invalid": 0,
+        "solver_timeouts": 0,
+        "reference_score_avg": 1.0603826749601002,
+        "solver_score_avg": 1.0603826749601002,
+        "score_delta_avg": 0.0,
+        "score_delta_pct": 0.0,
+        "wins": 0,
+        "ties": 12,
+        "losses": 0,
+        "reference_runtime_avg": 0.013674166665926654,
+        "reference_runtime_max": 0.018708300005528145,
+        "solver_runtime_avg": 0.013528491666268868,
+        "solver_runtime_max": 0.018854299996746704,
+        "baseline_skipped": 0
+      },
+      "skipped": [],
+      "rows": [
+        {
+          "index": 0,
+          "tasks": 1,
+          "gpus": 4,
+          "concurrency": 5,
+          "kernels": 5,
+          "edges": 4,
+          "baseline": 51,
+          "reference": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 51,
+            "seconds": 0.014737300007254817,
+            "stderr": "",
+            "score": 1.0
+          },
+          "solver": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 51,
+            "seconds": 0.012579200003528967,
+            "stderr": "",
+            "score": 1.0
+          },
+          "score_delta": 0.0
+        },
+        {
+          "index": 1,
+          "tasks": 7,
+          "gpus": 5,
+          "concurrency": 3,
+          "kernels": 26,
+          "edges": 26,
+          "baseline": 138,
+          "reference": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 123,
+            "seconds": 0.012513199995737523,
+            "stderr": "",
+            "score": 1.108695652173913
+          },
+          "solver": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 123,
+            "seconds": 0.012501300006988458,
+            "stderr": "",
+            "score": 1.108695652173913
+          },
+          "score_delta": 0.0
+        },
+        {
+          "index": 2,
+          "tasks": 6,
+          "gpus": 3,
+          "concurrency": 1,
+          "kernels": 30,
+          "edges": 29,
+          "baseline": 235,
+          "reference": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 211,
+            "seconds": 0.01215569999476429,
+            "stderr": "",
+            "score": 1.102127659574468
+          },
+          "solver": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 211,
+            "seconds": 0.012118599988752976,
+            "stderr": "",
+            "score": 1.102127659574468
+          },
+          "score_delta": 0.0
+        },
+        {
+          "index": 3,
+          "tasks": 1,
+          "gpus": 5,
+          "concurrency": 3,
+          "kernels": 5,
+          "edges": 7,
+          "baseline": 39,
+          "reference": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 39,
+            "seconds": 0.012131900002714247,
+            "stderr": "",
+            "score": 1.0
+          },
+          "solver": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 39,
+            "seconds": 0.013388399995164946,
+            "stderr": "",
+            "score": 1.0
+          },
+          "score_delta": 0.0
+        },
+        {
+          "index": 4,
+          "tasks": 2,
+          "gpus": 2,
+          "concurrency": 3,
+          "kernels": 12,
+          "edges": 14,
+          "baseline": 73,
+          "reference": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 73,
+            "seconds": 0.012477700001909398,
+            "stderr": "",
+            "score": 1.0
+          },
+          "solver": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 73,
+            "seconds": 0.01209200000448618,
+            "stderr": "",
+            "score": 1.0
+          },
+          "score_delta": 0.0
+        },
+        {
+          "index": 5,
+          "tasks": 12,
+          "gpus": 2,
+          "concurrency": 1,
+          "kernels": 58,
+          "edges": 62,
+          "baseline": 1151,
+          "reference": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 1028,
+            "seconds": 0.01820729998871684,
+            "stderr": "",
+            "score": 1.106863596872285
+          },
+          "solver": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 1028,
+            "seconds": 0.018658299988601357,
+            "stderr": "",
+            "score": 1.106863596872285
+          },
+          "score_delta": 0.0
+        },
+        {
+          "index": 6,
+          "tasks": 10,
+          "gpus": 5,
+          "concurrency": 2,
+          "kernels": 51,
+          "edges": 61,
+          "baseline": 266,
+          "reference": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 255,
+            "seconds": 0.013242899993201718,
+            "stderr": "",
+            "score": 1.0413533834586466
+          },
+          "solver": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 255,
+            "seconds": 0.012934800004586577,
+            "stderr": "",
+            "score": 1.0413533834586466
+          },
+          "score_delta": 0.0
+        },
+        {
+          "index": 7,
+          "tasks": 12,
+          "gpus": 1,
+          "concurrency": 1,
+          "kernels": 54,
+          "edges": 55,
+          "baseline": 1865,
+          "reference": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 1401,
+            "seconds": 0.018708300005528145,
+            "stderr": "",
+            "score": 1.2487935656836462
+          },
+          "solver": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 1401,
+            "seconds": 0.018854299996746704,
+            "stderr": "",
+            "score": 1.2487935656836462
+          },
+          "score_delta": 0.0
+        },
+        {
+          "index": 8,
+          "tasks": 3,
+          "gpus": 5,
+          "concurrency": 4,
+          "kernels": 19,
+          "edges": 26,
+          "baseline": 105,
+          "reference": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 105,
+            "seconds": 0.013045399988186546,
+            "stderr": "",
+            "score": 1.0
+          },
+          "solver": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 105,
+            "seconds": 0.012599499998032115,
+            "stderr": "",
+            "score": 1.0
+          },
+          "score_delta": 0.0
+        },
+        {
+          "index": 9,
+          "tasks": 10,
+          "gpus": 4,
+          "concurrency": 3,
+          "kernels": 41,
+          "edges": 44,
+          "baseline": 168,
+          "reference": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 157,
+            "seconds": 0.012785900005837902,
+            "stderr": "",
+            "score": 1.0654761904761905
+          },
+          "solver": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 157,
+            "seconds": 0.012366700000711717,
+            "stderr": "",
+            "score": 1.0654761904761905
+          },
+          "score_delta": 0.0
+        },
+        {
+          "index": 10,
+          "tasks": 4,
+          "gpus": 5,
+          "concurrency": 2,
+          "kernels": 20,
+          "edges": 20,
+          "baseline": 117,
+          "reference": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 111,
+            "seconds": 0.012066900002537295,
+            "stderr": "",
+            "score": 1.0512820512820513
+          },
+          "solver": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 111,
+            "seconds": 0.012166200001956895,
+            "stderr": "",
+            "score": 1.0512820512820513
+          },
+          "score_delta": 0.0
+        },
+        {
+          "index": 11,
+          "tasks": 4,
+          "gpus": 4,
+          "concurrency": 3,
+          "kernels": 22,
+          "edges": 32,
+          "baseline": 119,
+          "reference": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 119,
+            "seconds": 0.012017500004731119,
+            "stderr": "",
+            "score": 1.0
+          },
+          "solver": {
+            "valid": true,
+            "timeout": false,
+            "errors": [],
+            "value": 119,
+            "seconds": 0.01208260000566952,
+            "stderr": "",
+            "score": 1.0
+          },
+          "score_delta": 0.0
+        }
+      ]
+    }
+  },
+  "overall": {
+    "runs": 48,
+    "solver_valid": 48,
+    "solver_invalid": 0,
+    "solver_only_invalid": 0,
+    "shared_invalid": 0,
+    "solver_timeouts": 0,
+    "solver_runtime_max": 0.6647578999982215
+  }
+}
