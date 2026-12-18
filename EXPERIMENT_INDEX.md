@@ -21,6 +21,7 @@
 | E14.2 | 大规模滚动运行时保护 | `E14_2_solution.cpp`, `E14_2_report.md` | 已融合，最坏耗时降至 0.95s |
 | E15 | 短关键路径优先 | `e15_admission_solution.cpp`, `E15_3_report.md` | 已融合，v3 稳定提升 |
 | E16 | Kernel 级有限时域提交 | `e16_solution.cpp`, `e16_*.json` | 无稳定收益，暂不合入 |
+| E17 | 纯树 DAG 专项调度 | `e17_tree_solution.cpp`, `E17_1_solution.cpp`, `e17_report.md` | 已融合，纯树基准无回退 |
 
 ## 命名规则
 

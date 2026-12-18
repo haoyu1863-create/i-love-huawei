@@ -97,6 +97,76 @@ static bool e15AdmissionLess(const Task &x, const Task &y) {
     return x.id < y.id;
 }
 
+struct E17TreeInfo {
+    bool isTree = false;
+    int root = -1;
+    vector<int> parent, order, depth, height, branchWidth;
+    vector<long long> subtreeWork;
+    int maxBranchWidth = 0;
+    int maxFrontierWidth = 0;
+    int leaves = 0;
+};
+
+template <class Pred, class Succ>
+static E17TreeInfo e17AnalyzeTree(const vector<int> &dur, Pred pred, Succ succ) {
+    E17TreeInfo info;
+    int n = (int)dur.size();
+    int edgeCount = 0, roots = 0;
+    for (int v = 0; v < n; ++v) {
+        edgeCount += (int)pred(v).size();
+        if (pred(v).empty()) ++roots;
+        if (pred(v).size() > 1) return info;
+    }
+    if (n == 0 || edgeCount != n - 1 || roots != 1) return info;
+
+    info.parent.assign(n, -1);
+    info.order.reserve(n);
+    for (int v = 0; v < n; ++v) {
+        if (pred(v).empty()) {
+            info.root = v;
+        } else {
+            int p = pred(v)[0];
+            if (p < 0 || p >= n || p == v) return info;
+            info.parent[v] = p;
+        }
+    }
+    info.order.push_back(info.root);
+    for (size_t at = 0; at < info.order.size(); ++at) {
+        int v = info.order[at];
+        for (int w : succ(v)) {
+            if (info.parent[w] != v) return info;
+            info.order.push_back(w);
+        }
+    }
+    if ((int)info.order.size() != n) return info;
+
+    info.depth.assign(n, 0);
+    vector<int> frontier(n, 0);
+    for (int v : info.order) {
+        ++frontier[info.depth[v]];
+        info.maxFrontierWidth = max(info.maxFrontierWidth, frontier[info.depth[v]]);
+        for (int w : succ(v)) info.depth[w] = info.depth[v] + 1;
+    }
+    info.subtreeWork.assign(n, 0);
+    info.height.assign(n, 0);
+    info.branchWidth.assign(n, 0);
+    for (auto it = info.order.rbegin(); it != info.order.rend(); ++it) {
+        int v = *it;
+        info.subtreeWork[v] = dur[v];
+        info.height[v] = dur[v];
+        info.branchWidth[v] = (int)succ(v).size();
+        if (succ(v).empty()) ++info.leaves;
+        for (int w : succ(v)) {
+            info.subtreeWork[v] += info.subtreeWork[w];
+            info.height[v] = max(info.height[v], dur[v] + info.height[w]);
+            info.branchWidth[v] = max(info.branchWidth[v], info.branchWidth[w]);
+        }
+        info.maxBranchWidth = max(info.maxBranchWidth, info.branchWidth[v]);
+    }
+    info.isTree = true;
+    return info;
+}
+
 namespace adaptive {
 
 using ll = long long;
@@ -415,6 +485,7 @@ struct Task {
     ll sumDur = 0;
     ll criticalPath = 0;
     ll estimatedRemaining = 0;
+    E17TreeInfo tree;
 };
 
 struct Event {
@@ -494,6 +565,12 @@ static int K, B;
 static vector<ll> capacities;
 static vector<GPU> gpus;
 static ll globalMakespan = 0, globalMaxFirst = 0;
+static bool e17SmallCaseTreeVariants = false;
+static chrono::steady_clock::time_point e17RollingDeadline;
+
+static bool e17RollingExpired() {
+    return chrono::steady_clock::now() >= e17RollingDeadline;
+}
 
 static void computeCriticalPath(Task &task) {
     task.crit.assign(task.n, 0);
@@ -502,6 +579,11 @@ static void computeCriticalPath(Task &task) {
     task.criticalPath = 0;
     for (int d : task.dur) task.sumDur += d;
     for (const Edge &e : task.edges) task.totalTensor += e.size;
+    if (e17SmallCaseTreeVariants) {
+        task.tree = e17AnalyzeTree(task.dur,
+            [&](int v) -> const vector<int> & { return task.pred[v]; },
+            [&](int v) -> const vector<int> & { return task.succ[v]; });
+    }
     for (int v = task.n - 1; v >= 0; --v) {
         int best = 0;
         for (int w : task.succ[v]) best = max(best, task.crit[w]);
@@ -528,6 +610,24 @@ static Plan makePlan(const Task &task, int variant, int concurrency = -1) {
             case 4: key[v] = (ll)task.crit[v] * 2000000LL + task.dur[v]; break;
             case 5: key[v] = (ll)task.crit[v] * 1000000LL + (ll)task.dur[v] * 2; break;
             case 6: key[v] = (ll)task.succ[v].size() * 1000000000LL + (ll)task.crit[v] * 1000000LL + task.dur[v]; break;
+            case 8:
+                if (task.tree.isTree) {
+                    key[v] = (ll)task.tree.subtreeWork[v] * 1000000000LL
+                             + (ll)task.tree.height[v] * 1000000LL
+                             + (ll)task.tree.branchWidth[v] * 1000LL + task.dur[v];
+                } else {
+                    key[v] = -(ll)task.succ[v].size() * 1000000000LL - (ll)task.crit[v] * 1000000LL - task.dur[v];
+                }
+                break;
+            case 9:
+                if (task.tree.isTree) {
+                    key[v] = (ll)task.tree.height[v] * 1000000000000LL
+                             + (ll)task.tree.subtreeWork[v] * 1000000LL
+                             + (ll)task.tree.branchWidth[v] * 1000LL + task.dur[v];
+                } else {
+                    key[v] = -(ll)task.succ[v].size() * 1000000000LL - (ll)task.crit[v] * 1000000LL - task.dur[v];
+                }
+                break;
             default: key[v] = -(ll)task.succ[v].size() * 1000000000LL - (ll)task.crit[v] * 1000000LL - task.dur[v]; break;
         }
     }
@@ -712,13 +812,21 @@ static bool betterCandidate(const Candidate &next, const Candidate &best) {
     return next.variant < best.variant;
 }
 
-static Candidate evaluateTask(const Task &task, int currentT) {
+static Candidate evaluateTask(const Task &task, int currentT, bool allowTreeVariants) {
     Candidate best;
     static constexpr int smallVariants[] = {0, 1, 2, 3, 4, 5, 6, 7};
     static constexpr int denseVariants[] = {0, 3, 6};
+    static constexpr int smallTreeVariants[] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9};
+    static constexpr int denseTreeVariants[] = {0, 3, 6, 8, 9};
     bool dense = task.n >= 200 || task.m >= 600;
     const int *variants = dense ? denseVariants : smallVariants;
     int variantCount = dense ? 3 : 8;
+    bool usefulTree = task.tree.isTree && task.tree.maxBranchWidth >= 2 &&
+        (int)task.succ[task.tree.root].size() < task.n - 1;
+    if (allowTreeVariants && usefulTree) {
+        variants = dense ? denseTreeVariants : smallTreeVariants;
+        variantCount = dense ? 5 : 10;
+    }
     vector<int> limits;
 #if E14_A2
     limits.push_back(1);
@@ -728,9 +836,12 @@ static Candidate evaluateTask(const Task &task, int currentT) {
     limits.push_back(B);
 #endif
     for (int vi = 0; vi < variantCount; ++vi) {
+        if (e17RollingExpired()) return best;
         for (int limit : limits) {
+            if (e17RollingExpired()) return best;
             Plan plan = makePlan(task, variants[vi], limit);
             for (int g = 0; g < K; ++g) {
+                if (e17RollingExpired()) return best;
                 if (plan.peak > gpus[g].cap || plan.peakConc > B) continue;
                 ll begin = earliestProfileFit(gpus[g], plan, (ll)currentT + 1);
                 if (begin >= INF) continue;
@@ -803,6 +914,36 @@ static void rebuildCalendars(const vector<Commit> &committed) {
     for (const auto &c : committed) addPlanToCalendars(c.cand);
 }
 
+static Candidate fastCandidate(const Task &task, int currentT) {
+    Plan plan = makePlan(task, 0, B);
+    int bestGpu = -1;
+    ll bestBegin = INF, bestLast = INF;
+    for (int g = 0; g < K; ++g) {
+        if (plan.peak > gpus[g].cap) continue;
+        ll last = gpus[g].events.empty() ? 0 : gpus[g].events.rbegin()->first;
+        ll begin = max<ll>(currentT + 1, last);
+        if (begin < bestBegin || (begin == bestBegin && last < bestLast)) {
+            bestBegin = begin;
+            bestLast = last;
+            bestGpu = g;
+        }
+    }
+    Candidate best;
+    if (bestGpu >= 0) {
+        best.ok = true;
+        best.begin = bestBegin;
+        best.gpu = bestGpu;
+        best.variant = 0;
+        best.plan = std::move(plan);
+        best.completion = best.begin + best.plan.duration - 1;
+        best.first = best.begin - task.arrival;
+        ll nm = max(globalMakespan, best.completion), nf = max(globalMaxFirst, best.first);
+        best.cost = (best.completion - task.arrival) + (nm - globalMakespan) + (nf - globalMaxFirst);
+        return best;
+    }
+    return fallbackCandidate(task, currentT);
+}
+
 static void replan(vector<Task> &pending, vector<Candidate> &candidates, const vector<Commit> &committed, int currentT, bool sortPending) {
     rebuildCalendars(committed);
     ll savedMakespan = globalMakespan, savedMaxFirst = globalMaxFirst;
@@ -812,13 +953,16 @@ static void replan(vector<Task> &pending, vector<Candidate> &candidates, const v
         });
     }
     candidates.assign(pending.size(), Candidate());
+    bool expired = e17RollingExpired();
     for (int i = 0; i < (int)pending.size(); ++i) {
-        Candidate best = evaluateTask(pending[i], currentT);
-        if (!best.ok) best = fallbackCandidate(pending[i], currentT);
+        Candidate best;
+        if (!expired) best = evaluateTask(pending[i], currentT, e17SmallCaseTreeVariants);
+        if (!best.ok) best = expired ? fastCandidate(pending[i], currentT) : fallbackCandidate(pending[i], currentT);
         candidates[i] = best;
         addPlanToCalendars(best);
         globalMakespan = max(globalMakespan, best.completion);
         globalMaxFirst = max(globalMaxFirst, best.first);
+        expired = expired || e17RollingExpired();
     }
     globalMakespan = savedMakespan;
     globalMaxFirst = savedMaxFirst;
@@ -874,6 +1018,7 @@ int rolling_main(int N, int K_, int B_) {
     cin.tie(nullptr);
     K = K_;
     B = B_;
+    e17SmallCaseTreeVariants = N <= 16;
     capacities.resize(K); gpus.resize(K);
     for (int g = 0; g < K; ++g) { in >> capacities[g]; gpus[g].cap = capacities[g]; }
 
@@ -885,6 +1030,11 @@ int rolling_main(int N, int K_, int B_) {
     bool dirty = true;
     bool fastMode = false;
     double cpuStart = (double)clock() / CLOCKS_PER_SEC;
+    if (N <= 16 || N >= 35) {
+        e17RollingDeadline = chrono::steady_clock::now() + chrono::milliseconds(650);
+    } else {
+        e17RollingDeadline = chrono::steady_clock::time_point::max();
+    }
     while (true) {
         int t = 0, incoming = 0;
         if (!(in >> t >> incoming)) break;
