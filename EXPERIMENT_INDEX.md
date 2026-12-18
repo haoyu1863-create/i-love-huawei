@@ -22,6 +22,8 @@
 | E15 | 短关键路径优先 | `e15_admission_solution.cpp`, `E15_3_report.md` | 已融合，v3 稳定提升 |
 | E16 | Kernel 级有限时域提交 | `e16_solution.cpp`, `e16_*.json` | 无稳定收益，暂不合入 |
 | E17 | 纯树 DAG 专项调度 | `e17_tree_solution.cpp`, `E17_1_solution.cpp`, `e17_report.md` | 已融合，纯树基准无回退 |
+| E18 | 局部跨 GPU 分支并行 | `e18_*` | 进行中 |
+| E19 | 场景自适应算法选择 | `E19_1_solution.cpp`, `E19_1_report.md` | 已融合，双种子 review 稳定提升 |
 
 ## 命名规则
 

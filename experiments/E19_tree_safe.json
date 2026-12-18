@@ -1,0 +1,71 @@
+{
+  "leaf": 0,
+  "count": 600,
+  "feature": "gpu_heterogeneity",
+  "threshold": 1.1316652530392988,
+  "left": {
+    "leaf": 0,
+    "count": 81,
+    "feature": "B",
+    "threshold": 3.5,
+    "left": {
+      "leaf": 0,
+      "count": 25,
+      "gini": 0.48319999999999985
+    },
+    "right": {
+      "leaf": 1,
+      "count": 56,
+      "feature": "N",
+      "threshold": 20.5,
+      "left": {
+        "leaf": 0,
+        "count": 26,
+        "gini": 0.39349112426035515
+      },
+      "right": {
+        "leaf": 1,
+        "count": 30,
+        "gini": 0.17999999999999994
+      }
+    }
+  },
+  "right": {
+    "leaf": 0,
+    "count": 519,
+    "feature": "parallelism",
+    "threshold": 37.01657754010695,
+    "left": {
+      "leaf": 0,
+      "count": 499,
+      "feature": "gpu_heterogeneity",
+      "threshold": 12.209781209781209,
+      "left": {
+        "leaf": 0,
+        "count": 479,
+        "feature": "parallelism",
+        "threshold": 13.482142857142858,
+        "left": {
+          "leaf": 0,
+          "count": 451,
+          "gini": 0.05190731608989141
+        },
+        "right": {
+          "leaf": 0,
+          "count": 28,
+          "gini": 0.29336734693877564
+        }
+      },
+      "right": {
+        "leaf": 0,
+        "count": 20,
+        "gini": 0.375
+      }
+    },
+    "right": {
+      "leaf": 1,
+      "count": 20,
+      "gini": 0.48
+    }
+  }
+}

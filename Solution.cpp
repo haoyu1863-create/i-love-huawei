@@ -1949,6 +1949,10 @@ int main() {
         return offline::offline_main(N, K, B);
     }
 
+    long long minCap = *min_element(caps.begin(), caps.end());
+    long long maxCap = *max_element(caps.begin(), caps.end());
+    bool e19Adaptive = (double)maxCap / max(1LL, minCap) <= 1.1316652530392988 && B >= 4 && N >= 21;
+    if (e19Adaptive) return adaptive::adaptive_main(N, K, B);
     if (K == 1 && (B == 2 || B == 3)) return adaptive::adaptive_main(N, K, B);
     if (N <= 50) return rolling::rolling_main(N, K, B);
     if (N <= 100 && B >= 16) return rolling::rolling_main(N, K, B);
