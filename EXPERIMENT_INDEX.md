@@ -25,6 +25,7 @@
 | E18 | 局部跨 GPU 分支并行 | `e18_*` | 无稳定综合收益，暂不合入 |
 | E19 | 场景自适应算法选择 | `E19_1_solution.cpp`, `E19_1_report.md` | 已融合，双种子 review 稳定提升 |
 | E20 | 大邻域搜索与离线重构 | `E20_1_solution.cpp`, `E20_1_report.md` | Beam 宽度 16，已融合 |
+| E21 | 单 GPU 在线专项调度 | `e21_solution.cpp`, `E21_1_solution.cpp`, `e21_report.md` | 已融合，K=1 目标集平均 +0.0320 |
 
 ## 命名规则
 

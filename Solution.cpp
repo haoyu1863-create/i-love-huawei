@@ -467,6 +467,310 @@ int adaptive_main(int N, int K_, int B_) {
 }
 }
 
+namespace e21 {
+
+using ll = long long;
+
+#ifndef E21_AGING_WEIGHT
+#define E21_AGING_WEIGHT 1
+#endif
+#ifndef E21_READY_AGE_WEIGHT
+#define E21_READY_AGE_WEIGHT 0
+#endif
+#ifndef E21_FIRST_BONUS
+#define E21_FIRST_BONUS 2048
+#endif
+#ifndef E21_RELEASE_WEIGHT
+#define E21_RELEASE_WEIGHT 4
+#endif
+
+struct Edge { int u, v, size; };
+
+struct Task {
+    int id, n, m;
+    int arrival = 0;
+    int firstStart = -1;
+    bool launched = false;
+    vector<int> dur;
+    vector<Edge> edges;
+    vector<vector<int>> pred, succ;
+    vector<int> crit;
+    vector<ll> inSum, outSum;
+    vector<unsigned char> state; // 0 waiting, 1 ready, 2 running, 3 done
+    ll totalTensor = 0;
+    ll sumDur = 0;
+    ll criticalPath = 0;
+    ll estimatedRemaining = 0;
+    ll remainingWork = 0;
+    ll remainingTensor = 0;
+};
+
+struct ReadyItem {
+    int tid, v;
+    ll readySince;
+};
+
+static int K, B;
+static int running = 0;
+static ll capacity = 0, reserved = 0, actualMem = 0;
+static unordered_map<int, Task> tasks;
+static vector<int> waiting;
+static vector<ReadyItem> ready;
+static bool waitingDirty = true;
+static ll waitingMinMemory = LLONG_MAX;
+static priority_queue<tuple<ll, int, int>, vector<tuple<ll, int, int>>, greater<tuple<ll, int, int>>> runningEvents;
+
+static void prepareTask(Task &task) {
+    task.pred.assign(task.n, {});
+    task.succ.assign(task.n, {});
+    task.inSum.assign(task.n, 0);
+    task.outSum.assign(task.n, 0);
+    task.state.assign(task.n, 0);
+    task.totalTensor = 0;
+    task.sumDur = 0;
+    for (int d : task.dur) task.sumDur += d;
+    for (const Edge &e : task.edges) {
+        task.pred[e.v].push_back(e.u);
+        task.succ[e.u].push_back(e.v);
+        task.inSum[e.v] += e.size;
+        task.outSum[e.u] += e.size;
+        task.totalTensor += e.size;
+    }
+    task.crit.assign(task.n, 0);
+    task.criticalPath = 0;
+    for (int v = task.n - 1; v >= 0; --v) {
+        int best = 0;
+        for (int w : task.succ[v]) best = max(best, task.crit[w]);
+        task.crit[v] = task.dur[v] + best;
+        task.criticalPath = max(task.criticalPath, (ll)task.crit[v]);
+    }
+    task.estimatedRemaining = max(task.criticalPath, (task.sumDur + B - 1) / B);
+    task.remainingWork = task.sumDur;
+    task.remainingTensor = task.totalTensor;
+}
+
+static void admitTasks(int now) {
+    if (waiting.empty()) {
+        waitingDirty = false;
+        waitingMinMemory = LLONG_MAX;
+        return;
+    }
+    const ll maxFree = capacity - reserved;
+    if (maxFree < waitingMinMemory) return;
+
+    // E13: arrivals alone dirty the immutable admission order.
+    if (waitingDirty) {
+        sort(waiting.begin(), waiting.end(), [&](int a, int b) {
+            return e15AdmissionLess(tasks[a], tasks[b]);
+        });
+        waitingDirty = false;
+    }
+    vector<int> still;
+    ll nextMinMemory = LLONG_MAX;
+    for (int id : waiting) {
+        Task &task = tasks[id];
+        if (reserved + task.totalTensor > capacity) {
+            still.push_back(id);
+            nextMinMemory = min(nextMinMemory, task.totalTensor);
+            continue;
+        }
+        reserved += task.totalTensor;
+        for (int v = 0; v < task.n; ++v) {
+            if (task.pred[v].empty()) {
+                task.state[v] = 1;
+                ready.push_back({task.id, v, now});
+            }
+        }
+    }
+    waiting.swap(still);
+    waitingMinMemory = nextMinMemory;
+}
+
+static void processCompletions(int now) {
+    const ll finishLimit = (ll)now + 1;
+    while (!runningEvents.empty() && get<0>(runningEvents.top()) <= finishLimit) {
+        auto [finish, tid, v] = runningEvents.top();
+        runningEvents.pop();
+        Task &task = tasks[tid];
+        const ll completedAt = finish - 1;
+        task.state[v] = 3;
+        --running;
+        const ll released = task.inSum[v];
+        reserved -= released;
+        actualMem -= released;
+        task.remainingTensor -= released;
+        for (int w : task.succ[v]) {
+            if (task.state[w] != 0) continue;
+            bool allDone = true;
+            for (int p : task.pred[w]) {
+                if (task.state[p] != 3) { allDone = false; break; }
+            }
+            if (allDone) {
+                task.state[w] = 1;
+                ready.push_back({task.id, w, completedAt});
+            }
+        }
+    }
+}
+
+static ll readyScore(const Task &task, int v, const ReadyItem &item, ll now, ll available) {
+    const ll work = max(1LL, task.remainingWork);
+    const ll srpt = max<ll>(task.crit[v], (work + available - 1) / available);
+    const ll age = max(0LL, now - task.arrival);
+    const ll readyAge = max(0LL, now - item.readySince);
+    ll score = srpt * 1024LL;
+    score -= age * E21_AGING_WEIGHT;
+    score -= readyAge * E21_READY_AGE_WEIGHT;
+    if (!task.launched) score -= E21_FIRST_BONUS;
+
+    // When memory is tight, prefer work that returns tensor storage quickly.
+    const ll pressure = reserved * 1024LL / max(1LL, capacity);
+    const ll releaseRate = task.remainingTensor / work;
+    score -= E21_RELEASE_WEIGHT * pressure / (1LL + releaseRate);
+    return score;
+}
+
+static bool releaseFaster(const Task &a, const Task &b) {
+    const ll wa = max(1LL, a.remainingWork), wb = max(1LL, b.remainingWork);
+    const ll lhs = a.remainingTensor * wb, rhs = b.remainingTensor * wa;
+    if (lhs != rhs) return lhs > rhs;
+    if (a.arrival != b.arrival) return a.arrival < b.arrival;
+    if (a.id != b.id) return a.id < b.id;
+    return false;
+}
+
+static int chooseReady(int now) {
+    int best = -1;
+    ll bestScore = LLONG_MAX;
+    const ll available = max(1, B - running);
+    for (int i = 0; i < (int)ready.size(); ++i) {
+        const ReadyItem &item = ready[i];
+        Task &task = tasks[item.tid];
+        if (task.state[item.v] != 1) continue;
+        if (actualMem + task.outSum[item.v] > capacity) continue;
+        const ll score = readyScore(task, item.v, item, now, available);
+        bool better = best < 0 || score < bestScore;
+        if (!better && score == bestScore) {
+            const Task &bestTask = tasks[ready[best].tid];
+            better = releaseFaster(task, bestTask);
+            if (!releaseFaster(task, bestTask) && !releaseFaster(bestTask, task)) {
+                if (task.arrival != bestTask.arrival) better = task.arrival < bestTask.arrival;
+                else if (task.id != bestTask.id) better = task.id < bestTask.id;
+                else better = item.v < ready[best].v;
+            }
+        }
+        if (better) {
+            best = i;
+            bestScore = score;
+        }
+    }
+    return best;
+}
+
+static vector<array<int, 4>> launchReady(int now) {
+    vector<array<int, 4>> out;
+    size_t kept = 0;
+    for (const ReadyItem &item : ready) {
+        if (tasks[item.tid].state[item.v] == 1) ready[kept++] = item;
+    }
+    ready.resize(kept);
+    while (running < B) {
+        const int chosen = chooseReady(now);
+        if (chosen < 0) break;
+        ReadyItem item = ready[chosen];
+        ready[chosen] = ready.back();
+        ready.pop_back();
+        Task &task = tasks[item.tid];
+        const int v = item.v;
+        const int start = now + 1;
+        task.state[v] = 2;
+        if (!task.launched) {
+            task.launched = true;
+            task.firstStart = start;
+        }
+        ++running;
+        task.remainingWork -= task.dur[v];
+        actualMem += task.outSum[v];
+        runningEvents.push({(ll)start + task.dur[v], task.id, v});
+        out.push_back({task.id, v + 1, start, 1});
+    }
+    return out;
+}
+
+static vector<array<int, 4>> fastForward(int startT, ll totalKernels, ll &scheduled) {
+    vector<array<int, 4>> all;
+    int sim = startT;
+    ll iterations = 0;
+    while (scheduled < totalKernels) {
+        if (++iterations > totalKernels * 4 + 1000) break;
+        processCompletions(sim);
+        admitTasks(sim);
+        auto decisions = launchReady(sim);
+        for (auto &d : decisions) all.push_back(d);
+        scheduled += (ll)decisions.size();
+        if (scheduled >= totalKernels) break;
+        if (runningEvents.empty()) break;
+        ll next = (ll)get<0>(runningEvents.top()) - 1;
+        if (next <= sim) next = sim + 1;
+        sim = (int)next;
+    }
+    return all;
+}
+
+static void printDecisions(const vector<array<int, 4>> &decisions) {
+    cout << decisions.size() << '\n';
+    for (const auto &d : decisions) cout << d[0] << ' ' << d[1] << ' ' << d[2] << ' ' << d[3] << '\n';
+    cout.flush();
+}
+
+int e21_main(int N, int K_, int B_) {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    K = K_;
+    B = B_;
+    capacity = 0;
+    in >> capacity;
+    int arrived = 0;
+    ll totalKernels = 0, scheduled = 0;
+    while (true) {
+        int now = 0, incoming = 0;
+        if (!(in >> now >> incoming)) break;
+        for (int j = 0; j < incoming; ++j) {
+            Task task;
+            in >> task.id >> task.n >> task.m;
+            task.arrival = now;
+            task.dur.resize(task.n);
+            for (int &x : task.dur) in >> x;
+            task.edges.resize(task.m);
+            for (Edge &e : task.edges) {
+                in >> e.u >> e.v >> e.size;
+                --e.u; --e.v;
+            }
+            prepareTask(task);
+            const int taskId = task.id;
+            tasks[taskId] = std::move(task);
+            waiting.push_back(taskId);
+            waitingDirty = true;
+            waitingMinMemory = min(waitingMinMemory, tasks[taskId].totalTensor);
+            ++arrived;
+            totalKernels += tasks[taskId].n;
+        }
+        if (arrived == N) {
+            auto decisions = fastForward(now, totalKernels, scheduled);
+            printDecisions(decisions);
+            break;
+        }
+        processCompletions(now);
+        admitTasks(now);
+        auto decisions = launchReady(now);
+        printDecisions(decisions);
+        scheduled += (ll)decisions.size();
+    }
+    return 0;
+}
+
+}
+
 namespace rolling {
 
 using ll = long long;
@@ -1948,6 +2252,12 @@ int main() {
     if (allAtOnce) {
         return offline::offline_main(N, K, B);
     }
+
+    // The existing small-N rolling planner is the portfolio fallback where
+    // lookahead across concurrency limits beats kernel-level online dispatch.
+    bool e21SmallRolling = (N <= 16 && B >= 4) || (N <= 20 && B >= 6) ||
+                           (N <= 50 && B >= 8);
+    if (K == 1 && B >= 1 && B <= 8 && !e21SmallRolling) return e21::e21_main(N, K, B);
 
     long long minCap = *min_element(caps.begin(), caps.end());
     long long maxCap = *max_element(caps.begin(), caps.end());
