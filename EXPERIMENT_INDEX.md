@@ -18,7 +18,9 @@
 | E12.1 | 基准生成器可行性修正 | `online_patterns.py`, `review_bench.py`, `analyze_case.py` | 禁止重复边并保证张量总量不超过显存 |
 | E13 | 等待队列与事件驱动优化 | `e13_solution.cpp`, `e13_report.md` | 已融合，压力提速约 119× |
 | E14 | 最早可行起点与多并发计划 | `e14_solution.cpp`, `E14_1_report.md` | 已融合，双种子稳定提升 |
+| E14.2 | 大规模滚动运行时保护 | `E14_2_solution.cpp`, `E14_2_report.md` | 已融合，最坏耗时降至 0.95s |
 | E15 | 短关键路径优先 | `e15_admission_solution.cpp`, `E15_3_report.md` | 已融合，v3 稳定提升 |
+| E16 | Kernel 级有限时域提交 | `e16_solution.cpp`, `e16_*.json` | 无稳定收益，暂不合入 |
 
 ## 命名规则
 

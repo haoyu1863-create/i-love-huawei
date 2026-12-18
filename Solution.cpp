@@ -754,27 +754,6 @@ static Candidate evaluateTask(const Task &task, int currentT) {
     return best;
 }
 
-static Candidate evaluateTaskFast(const Task &task, int currentT) {
-    Candidate best;
-    Plan plan = makePlan(task, 0);
-    for (int g = 0; g < K; ++g) {
-        if (plan.peak > gpus[g].cap || plan.peakConc > B) continue;
-        ll begin = earliestProfileFit(gpus[g], plan, (ll)currentT + 1);
-        if (begin >= INF) continue;
-        ll completion = begin + plan.duration - 1;
-        ll first = begin - task.arrival;
-        ll nm = max(globalMakespan, completion), nf = max(globalMaxFirst, first);
-        ll cost = (completion - task.arrival) + (nm - globalMakespan) + (nf - globalMaxFirst);
-        if (!best.ok || cost < best.cost ||
-            (cost == best.cost && completion < best.completion) ||
-            (cost == best.cost && completion == best.completion && capacities[g] < capacities[best.gpu])) {
-            best.ok = true; best.cost = cost; best.completion = completion; best.first = first;
-            best.begin = begin; best.gpu = g; best.variant = 0; best.plan = plan;
-        }
-    }
-    return best.ok ? best : evaluateTask(task, currentT);
-}
-
 static Candidate fallbackCandidate(const Task &task, int currentT) {
     Candidate best;
     best.plan = makePlan(task, 3, 1);
@@ -852,8 +831,35 @@ static void appendFast(vector<Task> &pending, vector<Candidate> &candidates, siz
         globalMaxFirst = max(globalMaxFirst, cand.first);
     }
     for (size_t i = oldPendingCount; i < pending.size(); ++i) {
-        Candidate best = evaluateTaskFast(pending[i], currentT);
-        if (!best.ok) best = fallbackCandidate(pending[i], currentT);
+        const Task &task = pending[i];
+        Plan plan = makePlan(task, 0, B);
+        int bestGpu = -1;
+        ll bestBegin = INF, bestLast = INF;
+        for (int g = 0; g < K; ++g) {
+            if (plan.peak > gpus[g].cap) continue;
+            ll last = gpus[g].events.empty() ? 0 : gpus[g].events.rbegin()->first;
+            ll begin = max<ll>(currentT + 1, last);
+            if (begin < bestBegin || (begin == bestBegin && last < bestLast)) {
+                bestBegin = begin;
+                bestLast = last;
+                bestGpu = g;
+            }
+        }
+        Candidate best;
+        if (bestGpu >= 0) {
+            best.ok = true;
+            best.begin = bestBegin;
+            best.gpu = bestGpu;
+            best.variant = 0;
+            best.plan = std::move(plan);
+            best.completion = best.begin + best.plan.duration - 1;
+            best.first = best.begin - task.arrival;
+            ll nm = max(globalMakespan, best.completion);
+            ll nf = max(globalMaxFirst, best.first);
+            best.cost = (best.completion - task.arrival) + (nm - globalMakespan) + (nf - globalMaxFirst);
+        } else {
+            best = fallbackCandidate(task, currentT);
+        }
         candidates.push_back(best);
         addPlanToCalendars(best);
         globalMakespan = max(globalMakespan, best.completion);
@@ -901,7 +907,7 @@ int rolling_main(int N, int K_, int B_) {
                 pending.push_back(std::move(task));
                 ++arrived;
             }
-            if (!fastMode && (double)clock() / CLOCKS_PER_SEC - cpuStart > 0.20) {
+            if (!fastMode && ((double)clock() / CLOCKS_PER_SEC - cpuStart > 0.50 || (pendingNodes > 400 && pendingNodes * 2 > pending.size() * 80) || pending.size() > 24)) {
                 fastMode = true;
                 dirty = false;
             }
