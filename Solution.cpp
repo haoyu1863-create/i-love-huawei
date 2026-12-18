@@ -978,6 +978,7 @@ struct Config {
     double jitter = 0.0;
     uint64_t seed = 0;
     const vector<int> *hint = nullptr;
+    const vector<int> *startHint = nullptr;
 };
 
 static uint64_t mix64(uint64_t x) {
@@ -1004,12 +1005,22 @@ struct Simulation {
     Schedule schedule;
 };
 
-static Simulation simulate(const Problem &p, const Config &cfg, chrono::steady_clock::time_point deadline) {
+static Simulation simulate(const Problem &p, const Config &cfg, chrono::steady_clock::time_point deadline,
+                           const Schedule *prefix = nullptr, int prefixEnd = 0) {
     Simulation result;
     int total = (int)p.nodes.size();
     Schedule &s = result.schedule;
     s.start.assign(total, -1);
     s.gpu.assign(total, -1);
+    vector<int> prefixTimes;
+    if (prefix) {
+        for (int i = 0; i < total; ++i) {
+            if (prefix->start[i] <= prefixEnd) prefixTimes.push_back(prefix->start[i]);
+        }
+        sort(prefixTimes.begin(), prefixTimes.end());
+        prefixTimes.erase(unique(prefixTimes.begin(), prefixTimes.end()), prefixTimes.end());
+    }
+    size_t prefixPos = 0;
     vector<unsigned char> state(total, 0);
     vector<int> remaining(total), taskFirst(p.n, INT_MAX);
     vector<ll> remainingWork(p.n), mem(p.k, 0), assignedWork(p.k, 0);
@@ -1042,6 +1053,7 @@ static Simulation simulate(const Problem &p, const Config &cfg, chrono::steady_c
             case 4: ka = -remainingWork[na.task] * 1000000 + na.task * 1000; break;
             case 5: ka = (ld)na.task * 1000000 + na.local; break;
             case 6: ka = -(ld)na.succ.size() * 1000000 - (ld)na.crit * 1000; break;
+            case 8: ka = (cfg.startHint ? (ld)(*cfg.startHint)[a] * 1000000LL : (ld)na.crit * 1000000LL) + (ld)na.crit * 1000LL + na.local; break;
             default: ka = (ld)(mix64(cfg.seed ^ (uint64_t)(a + 1)) >> 1); break;
         }
         switch (cfg.priority) {
@@ -1052,6 +1064,7 @@ static Simulation simulate(const Problem &p, const Config &cfg, chrono::steady_c
             case 4: kb = -remainingWork[nb.task] * 1000000 + nb.task * 1000; break;
             case 5: kb = (ld)nb.task * 1000000 + nb.local; break;
             case 6: kb = -(ld)nb.succ.size() * 1000000 - (ld)nb.crit * 1000; break;
+            case 8: kb = (cfg.startHint ? (ld)(*cfg.startHint)[b] * 1000000LL : (ld)nb.crit * 1000000LL) + (ld)nb.crit * 1000LL + nb.local; break;
             default: kb = (ld)(mix64(cfg.seed ^ (uint64_t)(b + 1)) >> 1); break;
         }
         if (cfg.jitter != 0.0 && cfg.priority != 7) {
@@ -1111,6 +1124,41 @@ static Simulation simulate(const Problem &p, const Config &cfg, chrono::steady_c
 
     ll now = 1;
     int scheduled = 0;
+    auto launchNode = [&](int i, int g) {
+        if (state[i] != 1 || g < 0 || g >= p.k || running[g] >= p.b) return false;
+        const Node &node = p.nodes[i];
+        ll crossSum = 0;
+        for (int ei : node.inEdges) {
+            const Edge &e = p.edges[ei];
+            if (s.gpu[e.u] < 0) return false;
+            if (s.gpu[e.u] != g) crossSum += e.size;
+        }
+        ll add = node.outSum + crossSum;
+        if (mem[g] + add > p.cap[g]) return false;
+        s.start[i] = (int)now;
+        s.gpu[i] = g;
+        state[i] = 2;
+        ++running[g];
+        ++scheduled;
+        assignedWork[g] += node.dur;
+        remainingWork[node.task] -= node.dur;
+        taskFirst[node.task] = min(taskFirst[node.task], (int)now);
+        mem[g] += add;
+        ll finish = now + node.dur;
+        finishes.push({finish, i});
+        for (int ei : node.inEdges) {
+            const Edge &e = p.edges[ei];
+            int pg = s.gpu[e.u];
+            if (pg == g) {
+                releases.push({finish, g, e.size});
+            } else {
+                releases.push({now + 1, pg, e.size});
+                releases.push({finish, g, e.size});
+            }
+        }
+        return true;
+    };
+
     while (scheduled < total) {
         if (chrono::steady_clock::now() >= deadline) return result;
         while (!finishes.empty() && finishes.top().first <= now) {
@@ -1127,44 +1175,36 @@ static Simulation simulate(const Problem &p, const Config &cfg, chrono::steady_c
             }
         }
         ready.erase(remove_if(ready.begin(), ready.end(), [&](int i) { return state[i] != 1; }), ready.end());
-        sort(ready.begin(), ready.end(), better);
-        vector<int> deferred;
-        for (int i : ready) {
-            if (state[i] != 1) continue;
-            int g = chooseGPU(i);
-            if (g < 0) {
-                deferred.push_back(i);
-                continue;
+        if (prefix && now <= prefixEnd) {
+            if (prefixPos < prefixTimes.size() && prefixTimes[prefixPos] < now) return result;
+            if (prefixPos < prefixTimes.size() && prefixTimes[prefixPos] == now) {
+                ++prefixPos;
+                vector<int> forced;
+                for (int i = 0; i < total; ++i) {
+                    if (prefix->start[i] == now) forced.push_back(i);
+                }
+                sort(forced.begin(), forced.end(), [&](int a, int b) {
+                    if (p.nodes[a].task != p.nodes[b].task) return p.nodes[a].task < p.nodes[b].task;
+                    return p.nodes[a].local < p.nodes[b].local;
+                });
+                for (int i : forced) {
+                    if (!launchNode(i, prefix->gpu[i])) return result;
+                }
+                ready.erase(remove_if(ready.begin(), ready.end(), [&](int i) { return state[i] != 1; }), ready.end());
             }
-            const Node &node = p.nodes[i];
-            ll crossSum = 0;
-            for (int ei : node.inEdges) {
-                const Edge &e = p.edges[ei];
-                if (s.gpu[e.u] != g) crossSum += e.size;
-            }
-            s.start[i] = (int)now;
-            s.gpu[i] = g;
-            state[i] = 2;
-            ++running[g];
-            ++scheduled;
-            assignedWork[g] += node.dur;
-            remainingWork[node.task] -= node.dur;
-            taskFirst[node.task] = min(taskFirst[node.task], (int)now);
-            mem[g] += node.outSum + crossSum;
-            ll finish = now + node.dur;
-            finishes.push({finish, i});
-            for (int ei : node.inEdges) {
-                const Edge &e = p.edges[ei];
-                int pg = s.gpu[e.u];
-                if (pg == g) {
-                    releases.push({finish, g, e.size});
-                } else {
-                    releases.push({now + 1, pg, e.size});
-                    releases.push({finish, g, e.size});
+        } else {
+            sort(ready.begin(), ready.end(), better);
+            vector<int> deferred;
+            for (int i : ready) {
+                if (state[i] != 1) continue;
+                int g = chooseGPU(i);
+                if (g < 0 || !launchNode(i, g)) {
+                    deferred.push_back(i);
+                    continue;
                 }
             }
+            ready.swap(deferred);
         }
-        ready.swap(deferred);
         while (!releases.empty() && releases.top().time <= now) {
             Release r = releases.top();
             releases.pop();
@@ -1176,6 +1216,9 @@ static Simulation simulate(const Problem &p, const Config &cfg, chrono::steady_c
         ll next = LLONG_MAX;
         if (!finishes.empty()) next = min(next, finishes.top().first);
         if (!releases.empty()) next = min(next, releases.top().time);
+        if (prefix && now < prefixEnd && prefixPos < prefixTimes.size() && prefixTimes[prefixPos] <= prefixEnd) {
+            next = min(next, (ll)prefixTimes[prefixPos]);
+        }
         if (next == LLONG_MAX || next <= now) return result;
         now = next;
     }
@@ -1384,41 +1427,84 @@ static int envInt(const char *name, int fallback) {
     try { return stoi(s); } catch (...) { return fallback; }
 }
 
+static ll scheduleLowerBound(const Problem &p) {
+    ll sum = 0, mx = 0;
+    for (const Task &t : p.tasks) {
+        sum += t.crit;
+        mx = max(mx, (ll)t.crit);
+    }
+    return sum + mx + 1;
+}
+
+static vector<int> horizonCandidates(const Schedule &s) {
+    vector<int> times;
+    for (int x : s.start) if (x > 1 && x < s.makespan) times.push_back(x);
+    sort(times.begin(), times.end());
+    times.erase(unique(times.begin(), times.end()), times.end());
+    for (int pct = 5; pct < 100; pct += 5) {
+        int x = (int)((ll)s.makespan * pct / 100);
+        if (x > 1 && x < s.makespan) times.push_back(x);
+    }
+    sort(times.begin(), times.end());
+    times.erase(unique(times.begin(), times.end()), times.end());
+    return times;
+}
+
+static void addToBeam(vector<Schedule> &beam, const Schedule &cand, size_t width) {
+    if (beam.size() >= width && cand.value >= beam.back().value) return;
+    for (const Schedule &s : beam) if (s.value == cand.value) return;
+    beam.push_back(cand);
+    sort(beam.begin(), beam.end(), [](const Schedule &a, const Schedule &b) {
+        return a.value < b.value;
+    });
+    if (beam.size() > width) beam.resize(width);
+}
+
 static int offlineBudgetMs = 650;
+static int offlineAttemptOverride = -1;
 
 int offline_main(int N, int K_, int B_) {
     ios::sync_with_stdio(false);
     cin.tie(nullptr);
+    auto started = chrono::steady_clock::now();
     Problem p = readProblem(N, K_, B_);
     int total = (int)p.nodes.size();
     if (total == 0) {
         cout << 0 << '\n';
         return 0;
     }
-    auto started = chrono::steady_clock::now();
-    int budgetMs = max(1, envInt("OFFLINE_AGENT_BUDGET_MS", 1500));
+    int budgetMs = min(800, max(1, offlineBudgetMs));
     auto deadline = started + chrono::milliseconds(budgetMs);
+    const ll lowerBound = scheduleLowerBound(p);
     Schedule best;
-    bool haveBest = total > 6000 ? serialSchedule(p, best) : conservativeSchedule(p, best);
-    if (total <= 6000 && chrono::steady_clock::now() < deadline) {
+    bool haveBest = total > 2000 ? serialSchedule(p, best) : conservativeSchedule(p, best);
+    if (chrono::steady_clock::now() < deadline) {
         if (baselineLikeSchedule(p, best)) haveBest = true;
     }
 
     int defaultAttempts;
     if (total <= 100) defaultAttempts = 320;
     else if (total <= 400) defaultAttempts = 220;
-    else if (total <= 1500) defaultAttempts = 120;
-    else if (total <= 6000) defaultAttempts = 48;
-    else if (total <= 20000) defaultAttempts = 20;
-    else defaultAttempts = p.k >= 32 ? 1 : 0;
+    else if (total <= 1500) defaultAttempts = 48;
+    else if (total <= 6000) defaultAttempts = 20;
+    else if (total <= 20000) defaultAttempts = p.k >= 8 ? 8 : (p.k >= 4 ? 1 : 0);
+    else defaultAttempts = p.k >= 8 ? 1 : 0;
     int attempts = max(0, envInt("OFFLINE_AGENT_ATTEMPTS", defaultAttempts));
+    if (offlineAttemptOverride >= 0) attempts = offlineAttemptOverride;
 
-    auto consider = [&](Simulation &&cand) {
-        if (!cand.ok || cand.schedule.value >= best.value) return;
-        if (validateSchedule(p, cand.schedule)) {
-            best = move(cand.schedule);
+    const size_t beamWidth = (size_t)max(1, envInt("ADV_BEAM_WIDTH", 8));
+    vector<Schedule> beam;
+    auto consider = [&](Simulation &&cand, bool keepInBeam) {
+        if (!cand.ok) return;
+        if (!keepInBeam && cand.schedule.value >= best.value) return;
+        if (keepInBeam && cand.schedule.value >= best.value && beam.size() >= beamWidth &&
+            cand.schedule.value >= beam.back().value) return;
+        if (!validateSchedule(p, cand.schedule)) return;
+        if (cand.schedule.value < best.value) {
+            best = cand.schedule;
             haveBest = true;
         }
+        if (keepInBeam) addToBeam(beam, cand.schedule, beamWidth);
     };
 
     int fixed = min(attempts, 72);
@@ -1428,7 +1514,7 @@ int offline_main(int N, int K_, int B_) {
         cfg.gpuMode = (a / 8) % 9;
         cfg.freshFirst = ((a / 8) + a) % 2 == 0;
         cfg.seed = 0x123456789abcdef0ULL + (uint64_t)a;
-        consider(simulate(p, cfg, deadline));
+        consider(simulate(p, cfg, deadline), false);
     }
     for (int a = fixed; a < attempts && chrono::steady_clock::now() < deadline; ++a) {
         Config cfg;
@@ -1438,7 +1524,31 @@ int offline_main(int N, int K_, int B_) {
         cfg.jitter = 0.03 + (double)(mix64((uint64_t)a) % 40) / 100.0;
         cfg.seed = mix64(0x9e3779b97f4a7c15ULL * (uint64_t)(a + 1));
         if (haveBest && a % 2 == 0) cfg.hint = &best.gpu;
-        consider(simulate(p, cfg, deadline));
+        consider(simulate(p, cfg, deadline), false);
+    }
+
+    if (haveBest) addToBeam(beam, best, beamWidth);
+    int rollingAttempts = total <= 6000 ? max(0, envInt("ADV_BEAM_ROLLING_ITERS", 10000)) : (total <= 20000 && p.k >= 8 ? 500 : 0);
+    for (int it = 0; it < rollingAttempts && haveBest && best.value > lowerBound &&
+         chrono::steady_clock::now() < deadline; ++it) {
+        if (beam.empty()) break;
+        size_t bi = (it % 5 == 0) ? 0 : (size_t)(it * 7) % beam.size();
+        const Schedule &parent = beam[bi];
+        vector<int> horizons = horizonCandidates(parent);
+        Config cfg;
+        cfg.priority = it % 10;
+        cfg.gpuMode = (it * 7 + (int)bi) % 11;
+        cfg.freshFirst = ((it / 3) + (int)bi) % 2 == 0;
+        cfg.jitter = cfg.priority == 8 ? 0.0 : 0.02 + (double)(mix64((uint64_t)it) % 30) / 100.0;
+        cfg.seed = mix64(0x6a09e667f3bcc909ULL * (uint64_t)(it + 1));
+        cfg.hint = &parent.gpu;
+        cfg.startHint = &parent.start;
+        if (horizons.empty() || it % 11 == 10) {
+            consider(simulate(p, cfg, deadline), true);
+        } else {
+            int horizon = horizons[(size_t)(it * 13 + bi * 5) % horizons.size()];
+            consider(simulate(p, cfg, deadline, &parent, horizon), true);
+        }
     }
 
     if (!haveBest) {
@@ -1484,6 +1594,7 @@ int main() {
     in.prefix.push_back(to_string(incoming));
 
     long long totalNodes = 0;
+    long long totalDur = 0;
     for (int j = 0; j < incoming; ++j) {
         int id, n, m;
         std::cin >> id >> n >> m;
@@ -1494,6 +1605,7 @@ int main() {
         for (int v = 0; v < n; ++v) {
             int d;
             std::cin >> d;
+            totalDur += d;
             in.prefix.push_back(to_string(d));
         }
         for (int e = 0; e < m; ++e) {
@@ -1506,7 +1618,8 @@ int main() {
     }
 
     bool allAtOnce = (t == 0 && incoming == N);
-    offline::offlineBudgetMs = totalNodes > 20000 ? 450 : 650;
+    offline::offlineBudgetMs = (totalNodes > 20000 || totalDur > 500000) ? 350 : 650;
+    offline::offlineAttemptOverride = totalDur > 500000 ? (K >= 4 ? 2 : 0) : -1;
     if (allAtOnce) {
         return offline::offline_main(N, K, B);
     }

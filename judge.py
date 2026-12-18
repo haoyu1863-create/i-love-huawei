@@ -240,9 +240,12 @@ def baseline(case: Case):
 
 def run_solver(cmd: list, case: Case, timeout=10):
     max_a = max(t.arrival for t in case.tasks)
+    arrivals = collections.defaultdict(list)
+    for task in case.tasks:
+        arrivals[task.arrival].append(task)
     lines = [f"{case.n} {case.k} {case.b}", " ".join(map(str, case.caps))]
     for tm in range(case.tmax + 1):
-        arr = [t for t in case.tasks if t.arrival == tm]
+        arr = arrivals.get(tm, [])
         lines.append(f"{tm} {len(arr)}")
         for t in arr:
             lines.append(f"{t.id} {t.n} {len(t.edges)}")

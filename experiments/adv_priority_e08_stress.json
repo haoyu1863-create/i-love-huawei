@@ -1,0 +1,105 @@
+{
+  "solver": "./adv_priority_e08_best.exe",
+  "cases": [
+    {
+      "input": "stress_k1.in",
+      "tasks": 2000,
+      "kernels": 32000,
+      "entries": 32000,
+      "valid": true,
+      "seconds": 0.2819424999979674,
+      "value": 2608932,
+      "errors": []
+    },
+    {
+      "input": "stress_k2.in",
+      "tasks": 2000,
+      "kernels": 32000,
+      "entries": 32000,
+      "valid": true,
+      "seconds": 0.22095579999586334,
+      "value": 1345566,
+      "errors": []
+    },
+    {
+      "input": "stress_k8.in",
+      "tasks": 2000,
+      "kernels": 32000,
+      "entries": 32000,
+      "valid": true,
+      "seconds": 0.1726734000039869,
+      "value": 410527,
+      "errors": []
+    },
+    {
+      "input": "stress_k16.in",
+      "tasks": 2000,
+      "kernels": 32000,
+      "entries": 32000,
+      "valid": true,
+      "seconds": 0.18849800000316463,
+      "value": 263046,
+      "errors": []
+    },
+    {
+      "input": "stress_k32.in",
+      "tasks": 2000,
+      "kernels": 32000,
+      "entries": 32000,
+      "valid": true,
+      "seconds": 0.1711570000043139,
+      "value": 169260,
+      "errors": []
+    },
+    {
+      "input": "stress_k64.in",
+      "tasks": 2000,
+      "kernels": 32000,
+      "entries": 32000,
+      "valid": true,
+      "seconds": 0.16721400000096764,
+      "value": 134832,
+      "errors": []
+    },
+    {
+      "input": "stress_spread.in",
+      "tasks": 500,
+      "kernels": 8000,
+      "entries": 8000,
+      "valid": true,
+      "seconds": 0.05711909999808995,
+      "value": 34656,
+      "errors": []
+    },
+    {
+      "input": "dense_200_64_128.in",
+      "tasks": 200,
+      "kernels": 32000,
+      "entries": 32000,
+      "valid": true,
+      "seconds": 0.15527799999836134,
+      "value": 7495,
+      "errors": []
+    },
+    {
+      "input": "maxedges_711_64.in",
+      "tasks": 711,
+      "kernels": 31995,
+      "entries": 31995,
+      "valid": true,
+      "seconds": 0.36777040000015404,
+      "value": 31405,
+      "errors": []
+    },
+    {
+      "input": "long_20_1.in",
+      "tasks": 20,
+      "kernels": 10000,
+      "entries": 10000,
+      "valid": true,
+      "seconds": 0.592811199996504,
+      "value": 24900001,
+      "errors": []
+    }
+  ]
+}

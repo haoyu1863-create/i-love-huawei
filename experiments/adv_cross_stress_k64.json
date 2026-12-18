@@ -1,0 +1,16 @@
+{
+  "input": "stress_k64.in",
+  "solver": "adv_cross_e07.exe",
+  "tasks": 2000,
+  "kernels": 32000,
+  "entries": 32000,
+  "valid": true,
+  "errors": [],
+  "value": 134820,
+  "seconds": 0.07659669999702601,
+  "split_tasks": 133,
+  "max_gpus_per_task": 3,
+  "baseline_seconds": 50.25949209999817,
+  "baseline": 4717286,
+  "score": 1.9714200071820958
+}

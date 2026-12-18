@@ -1,7 +1,7 @@
 from pathlib import Path
 
 base = Path('roll_opt_v1.cpp').read_text(encoding='utf-8')
-off = Path('offline_agent.cpp').read_text(encoding='utf-8')
+off = Path('adv_beam_scheduler.cpp').read_text(encoding='utf-8')
 
 # Token input shared by all strategies.
 token_input = r'''
@@ -58,8 +58,11 @@ off = off.replace('''    int now = 0, incoming = 0;
     p.cap.resize(p.k);''')
 off = off.replace('int main() {', 'int offline_main(int N, int K_, int B_) {')
 off = off.replace('Problem p = readProblem();', 'Problem p = readProblem(N, K_, B_);')
-off = off.replace('envInt("OFFLINE_AGENT_BUDGET_MS", 650)', 'offlineBudgetMs')
-off = off.replace('int offline_main(int N, int K_, int B_) {', 'static int offlineBudgetMs = 650;\n\nint offline_main(int N, int K_, int B_) {')
+off = off.replace('envInt("OFFLINE_AGENT_BUDGET_MS", 700)', 'offlineBudgetMs')
+off = off.replace('int offline_main(int N, int K_, int B_) {',
+                  'static int offlineBudgetMs = 650;\nstatic int offlineAttemptOverride = -1;\n\nint offline_main(int N, int K_, int B_) {')
+off = off.replace('int attempts = max(0, envInt("OFFLINE_AGENT_ATTEMPTS", defaultAttempts));',
+                  'int attempts = max(0, envInt("OFFLINE_AGENT_ATTEMPTS", defaultAttempts));\n    if (offlineAttemptOverride >= 0) attempts = offlineAttemptOverride;')
 serial = r'''
 static bool serialSchedule(const Problem &p, Schedule &best) {
     Schedule cand;
@@ -82,10 +85,22 @@ static bool serialSchedule(const Problem &p, Schedule &best) {
 '''
 off = off.replace('static int envInt(const char *name, int fallback) {', serial + 'static int envInt(const char *name, int fallback) {')
 off = off.replace('bool haveBest = conservativeSchedule(p, best);',
-                  'bool haveBest = total > 6000 ? serialSchedule(p, best) : conservativeSchedule(p, best);')
-off = off.replace('''    else if (total <= 20000) defaultAttempts = 20;
-    else defaultAttempts = 10;''', '''    else if (total <= 20000) defaultAttempts = 20;
-    else defaultAttempts = p.k >= 32 ? 1 : 0;''')
+                  'bool haveBest = total > 2000 ? serialSchedule(p, best) : conservativeSchedule(p, best);')
+off = off.replace('''    if (total <= 100) defaultAttempts = 320;
+    else if (total <= 400) defaultAttempts = 220;
+    else if (total <= 1500) defaultAttempts = 120;
+    else if (total <= 6000) defaultAttempts = 48;
+    else if (total <= 20000) defaultAttempts = 20;
+    else defaultAttempts = 10;''', '''    if (total <= 100) defaultAttempts = 320;
+    else if (total <= 400) defaultAttempts = 220;
+    else if (total <= 1500) defaultAttempts = 48;
+    else if (total <= 6000) defaultAttempts = 20;
+    else if (total <= 20000) defaultAttempts = p.k >= 8 ? 8 : (p.k >= 4 ? 1 : 0);
+    else defaultAttempts = p.k >= 8 ? 1 : 0;''')
+off = off.replace('if (total <= 6000 && chrono::steady_clock::now() < deadline) {',
+                  'if (chrono::steady_clock::now() < deadline) {')
+off = off.replace('int rollingAttempts = max(0, envInt("ADV_BEAM_ROLLING_ITERS", 10000));',
+                  'int rollingAttempts = total <= 6000 ? max(0, envInt("ADV_BEAM_ROLLING_ITERS", 10000)) : (total <= 20000 && p.k >= 8 ? 500 : 0);')
 off = 'namespace offline {\n' + off + '\n}\n'
 
 start = base.index('int main() {')
@@ -109,6 +124,7 @@ new_main = r'''int main() {
     in.prefix.push_back(to_string(incoming));
 
     long long totalNodes = 0;
+    long long totalDur = 0;
     for (int j = 0; j < incoming; ++j) {
         int id, n, m;
         std::cin >> id >> n >> m;
@@ -119,6 +135,7 @@ new_main = r'''int main() {
         for (int v = 0; v < n; ++v) {
             int d;
             std::cin >> d;
+            totalDur += d;
             in.prefix.push_back(to_string(d));
         }
         for (int e = 0; e < m; ++e) {
@@ -131,7 +148,8 @@ new_main = r'''int main() {
     }
 
     bool allAtOnce = (t == 0 && incoming == N);
-    offline::offlineBudgetMs = totalNodes > 20000 ? 450 : 650;
+    offline::offlineBudgetMs = (totalNodes > 20000 || totalDur > 500000) ? 350 : 650;
+    offline::offlineAttemptOverride = totalDur > 500000 ? (K >= 4 ? 2 : 0) : -1;
     if (allAtOnce) {
         return offline::offline_main(N, K, B);
     }
