@@ -1,0 +1,27 @@
+Rolling optimization final result
+=================================
+Final solver: roll_opt_v1.exe
+Final source: roll_opt_v1.cpp
+Compile: D:/huawei/w64devkit/w64devkit/bin/g++.exe -std=c++17 -O2 -static roll_opt_v1.cpp -o roll_opt_v1.exe
+
+Score (python judge.py --solver roll_opt_v1.exe --random 300)
+- 301 cases including official: average 1.0630970099667776
+- 300 random cases only: average 1.0633073333333334
+- Original Solution.cpp baseline, 301 cases: average 1.019101661129568
+- All 301 final schedules passed judge.py validation.
+
+Dense runtime
+- 18 dense probes, 3 repetitions each, timeout_probe.run timing only.
+- Worst observed solver runtime: 0.4396 s (roll_opt_d50k1b1s1000.in).
+- All 18 probes passed judge.validate in separate validation runs.
+
+Primary changed/created paths
+- D:/huawei/roll_opt_v1.cpp
+- D:/huawei/roll_opt_v1.exe
+- D:/huawei/roll_opt_bench.py
+- D:/huawei/roll_opt_v1_judge.txt
+- D:/huawei/roll_opt_v1_results.txt
+
+Protected files
+- Solution.cpp SHA-256: 88cd2c1626e5c290c75c8273bd28bbb7db85fa3f69a6e4175c8097ee4c20d30b
+- huawei_kernel_scheduler.zip SHA-256: 880b70ea52a2f8a6ae86fec760fc1515ae38353dd51ec2c6a378495b41f75009

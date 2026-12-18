@@ -40,10 +40,12 @@ def offline_schedule(case, ready_mode=0, gpu_mode=0):
     scheduled = 0
     tm = 1
     entries = []
+    pending_cross = []
     while scheduled < total:
         # Complete kernels whose last running step was tm-1. Their inputs
         # remain allocated during this step's allocation phase.
-        releases = []
+        releases = list(pending_cross)
+        pending_cross = []
         while events and events[0][0] == tm:
             f, g, tid, v = heapq.heappop(events)
             state[tid, v] = 3
@@ -70,7 +72,7 @@ def offline_schedule(case, ready_mode=0, gpu_mode=0):
 
         ready.sort(key=key)
         deferred = []
-        cross_releases = []
+        next_pending_cross = []
         for tid, v in ready:
             if state[tid, v] != 1:
                 continue
@@ -108,7 +110,7 @@ def offline_schedule(case, ready_mode=0, gpu_mode=0):
             for u, w, s in t.edges:
                 if w == v and gpu_of[tid, u] != g:
                     cross_size += s
-                    cross_releases.append((gpu_of[tid, u], s))
+                    next_pending_cross.append((gpu_of[tid, u], s))
             mem[g] += out_sum[tid][v] + cross_size
             running[g] += 1
             state[tid, v] = 2
@@ -120,8 +122,7 @@ def offline_schedule(case, ready_mode=0, gpu_mode=0):
         ready = deferred
         for g, s in releases:
             mem[g] -= s
-        for g, s in cross_releases:
-            mem[g] -= s
+        pending_cross = next_pending_cross
 
         if scheduled >= total:
             break

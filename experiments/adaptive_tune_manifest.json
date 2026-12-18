@@ -1,0 +1,234 @@
+[
+  {
+    "name": "adaptive_tune_r0_a1_s0",
+    "ready": 0,
+    "admit": 1,
+    "sort": 0,
+    "source": "D:\\huawei\\adaptive_tune_r0_a1_s0.cpp",
+    "binary": "D:\\huawei\\adaptive_tune_r0_a1_s0.exe"
+  },
+  {
+    "name": "adaptive_tune_r0_a1_s1",
+    "ready": 0,
+    "admit": 1,
+    "sort": 1,
+    "source": "D:\\huawei\\adaptive_tune_r0_a1_s1.cpp",
+    "binary": "D:\\huawei\\adaptive_tune_r0_a1_s1.exe"
+  },
+  {
+    "name": "adaptive_tune_r0_a1_s2",
+    "ready": 0,
+    "admit": 1,
+    "sort": 2,
+    "source": "D:\\huawei\\adaptive_tune_r0_a1_s2.cpp",
+    "binary": "D:\\huawei\\adaptive_tune_r0_a1_s2.exe"
+  },
+  {
+    "name": "adaptive_tune_r0_a1_s3",
+    "ready": 0,
+    "admit": 1,
+    "sort": 3,
+    "source": "D:\\huawei\\adaptive_tune_r0_a1_s3.cpp",
+    "binary": "D:\\huawei\\adaptive_tune_r0_a1_s3.exe"
+  },
+  {
+    "name": "adaptive_tune_r0_a1_s4",
+    "ready": 0,
+    "admit": 1,
+    "sort": 4,
+    "source": "D:\\huawei\\adaptive_tune_r0_a1_s4.cpp",
+    "binary": "D:\\huawei\\adaptive_tune_r0_a1_s4.exe"
+  },
+  {
+    "name": "adaptive_tune_r0_a1_s5",
+    "ready": 0,
+    "admit": 1,
+    "sort": 5,
+    "source": "D:\\huawei\\adaptive_tune_r0_a1_s5.cpp",
+    "binary": "D:\\huawei\\adaptive_tune_r0_a1_s5.exe"
+  },
+  {
+    "name": "adaptive_tune_r0_a1_s6",
+    "ready": 0,
+    "admit": 1,
+    "sort": 6,
+    "source": "D:\\huawei\\adaptive_tune_r0_a1_s6.cpp",
+    "binary": "D:\\huawei\\adaptive_tune_r0_a1_s6.exe"
+  },
+  {
+    "name": "adaptive_tune_r1_a1_s0",
+    "ready": 1,
+    "admit": 1,
+    "sort": 0,
+    "source": "D:\\huawei\\adaptive_tune_r1_a1_s0.cpp",
+    "binary": "D:\\huawei\\adaptive_tune_r1_a1_s0.exe"
+  },
+  {
+    "name": "adaptive_tune_r1_a1_s1",
+    "ready": 1,
+    "admit": 1,
+    "sort": 1,
+    "source": "D:\\huawei\\adaptive_tune_r1_a1_s1.cpp",
+    "binary": "D:\\huawei\\adaptive_tune_r1_a1_s1.exe"
+  },
+  {
+    "name": "adaptive_tune_r1_a1_s2",
+    "ready": 1,
+    "admit": 1,
+    "sort": 2,
+    "source": "D:\\huawei\\adaptive_tune_r1_a1_s2.cpp",
+    "binary": "D:\\huawei\\adaptive_tune_r1_a1_s2.exe"
+  },
+  {
+    "name": "adaptive_tune_r1_a1_s3",
+    "ready": 1,
+    "admit": 1,
+    "sort": 3,
+    "source": "D:\\huawei\\adaptive_tune_r1_a1_s3.cpp",
+    "binary": "D:\\huawei\\adaptive_tune_r1_a1_s3.exe"
+  },
+  {
+    "name": "adaptive_tune_r1_a1_s4",
+    "ready": 1,
+    "admit": 1,
+    "sort": 4,
+    "source": "D:\\huawei\\adaptive_tune_r1_a1_s4.cpp",
+    "binary": "D:\\huawei\\adaptive_tune_r1_a1_s4.exe"
+  },
+  {
+    "name": "adaptive_tune_r1_a1_s5",
+    "ready": 1,
+    "admit": 1,
+    "sort": 5,
+    "source": "D:\\huawei\\adaptive_tune_r1_a1_s5.cpp",
+    "binary": "D:\\huawei\\adaptive_tune_r1_a1_s5.exe"
+  },
+  {
+    "name": "adaptive_tune_r1_a1_s6",
+    "ready": 1,
+    "admit": 1,
+    "sort": 6,
+    "source": "D:\\huawei\\adaptive_tune_r1_a1_s6.cpp",
+    "binary": "D:\\huawei\\adaptive_tune_r1_a1_s6.exe"
+  },
+  {
+    "name": "adaptive_tune_r2_a1_s0",
+    "ready": 2,
+    "admit": 1,
+    "sort": 0,
+    "source": "D:\\huawei\\adaptive_tune_r2_a1_s0.cpp",
+    "binary": "D:\\huawei\\adaptive_tune_r2_a1_s0.exe"
+  },
+  {
+    "name": "adaptive_tune_r2_a1_s1",
+    "ready": 2,
+    "admit": 1,
+    "sort": 1,
+    "source": "D:\\huawei\\adaptive_tune_r2_a1_s1.cpp",
+    "binary": "D:\\huawei\\adaptive_tune_r2_a1_s1.exe"
+  },
+  {
+    "name": "adaptive_tune_r2_a1_s2",
+    "ready": 2,
+    "admit": 1,
+    "sort": 2,
+    "source": "D:\\huawei\\adaptive_tune_r2_a1_s2.cpp",
+    "binary": "D:\\huawei\\adaptive_tune_r2_a1_s2.exe"
+  },
+  {
+    "name": "adaptive_tune_r2_a1_s3",
+    "ready": 2,
+    "admit": 1,
+    "sort": 3,
+    "source": "D:\\huawei\\adaptive_tune_r2_a1_s3.cpp",
+    "binary": "D:\\huawei\\adaptive_tune_r2_a1_s3.exe"
+  },
+  {
+    "name": "adaptive_tune_r2_a1_s4",
+    "ready": 2,
+    "admit": 1,
+    "sort": 4,
+    "source": "D:\\huawei\\adaptive_tune_r2_a1_s4.cpp",
+    "binary": "D:\\huawei\\adaptive_tune_r2_a1_s4.exe"
+  },
+  {
+    "name": "adaptive_tune_r2_a1_s5",
+    "ready": 2,
+    "admit": 1,
+    "sort": 5,
+    "source": "D:\\huawei\\adaptive_tune_r2_a1_s5.cpp",
+    "binary": "D:\\huawei\\adaptive_tune_r2_a1_s5.exe"
+  },
+  {
+    "name": "adaptive_tune_r2_a1_s6",
+    "ready": 2,
+    "admit": 1,
+    "sort": 6,
+    "source": "D:\\huawei\\adaptive_tune_r2_a1_s6.cpp",
+    "binary": "D:\\huawei\\adaptive_tune_r2_a1_s6.exe"
+  },
+  {
+    "name": "adaptive_tune_r3_a1_s0",
+    "ready": 3,
+    "admit": 1,
+    "sort": 0,
+    "source": "D:\\huawei\\adaptive_tune_r3_a1_s0.cpp",
+    "binary": "D:\\huawei\\adaptive_tune_r3_a1_s0.exe"
+  },
+  {
+    "name": "adaptive_tune_r3_a1_s1",
+    "ready": 3,
+    "admit": 1,
+    "sort": 1,
+    "source": "D:\\huawei\\adaptive_tune_r3_a1_s1.cpp",
+    "binary": "D:\\huawei\\adaptive_tune_r3_a1_s1.exe"
+  },
+  {
+    "name": "adaptive_tune_r3_a1_s2",
+    "ready": 3,
+    "admit": 1,
+    "sort": 2,
+    "source": "D:\\huawei\\adaptive_tune_r3_a1_s2.cpp",
+    "binary": "D:\\huawei\\adaptive_tune_r3_a1_s2.exe"
+  },
+  {
+    "name": "adaptive_tune_r3_a1_s3",
+    "ready": 3,
+    "admit": 1,
+    "sort": 3,
+    "source": "D:\\huawei\\adaptive_tune_r3_a1_s3.cpp",
+    "binary": "D:\\huawei\\adaptive_tune_r3_a1_s3.exe"
+  },
+  {
+    "name": "adaptive_tune_r3_a1_s4",
+    "ready": 3,
+    "admit": 1,
+    "sort": 4,
+    "source": "D:\\huawei\\adaptive_tune_r3_a1_s4.cpp",
+    "binary": "D:\\huawei\\adaptive_tune_r3_a1_s4.exe"
+  },
+  {
+    "name": "adaptive_tune_r3_a1_s5",
+    "ready": 3,
+    "admit": 1,
+    "sort": 5,
+    "source": "D:\\huawei\\adaptive_tune_r3_a1_s5.cpp",
+    "binary": "D:\\huawei\\adaptive_tune_r3_a1_s5.exe"
+  },
+  {
+    "name": "adaptive_tune_r3_a1_s6",
+    "ready": 3,
+    "admit": 1,
+    "sort": 6,
+    "source": "D:\\huawei\\adaptive_tune_r3_a1_s6.cpp",
+    "binary": "D:\\huawei\\adaptive_tune_r3_a1_s6.exe"
+  },
+  {
+    "name": "adaptive_tune_r2_a0_s6",
+    "ready": 2,
+    "admit": 0,
+    "sort": 6,
+    "source": "D:\\huawei\\adaptive_tune_r2_a0_s6.cpp",
+    "binary": "D:\\huawei\\adaptive_tune_r2_a0_s6.exe"
+  }
+]

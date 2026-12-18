@@ -5,6 +5,44 @@ using namespace std;
 #define ADMIT_MODE 1
 #define SORT_MODE 6
 
+
+struct TokenInput {
+    vector<string> prefix;
+    size_t pos = 0;
+    bool fail = false;
+
+    bool read(string &s) {
+        if (pos < prefix.size()) {
+            s = prefix[pos++];
+            return true;
+        }
+        return bool(std::cin >> s);
+    }
+
+    template <class T>
+    TokenInput &operator>>(T &value) {
+        string s;
+        if (!read(s)) {
+            fail = true;
+            return *this;
+        }
+        if constexpr (is_integral_v<T>) {
+            char *end = nullptr;
+            errno = 0;
+            long long parsed = strtoll(s.c_str(), &end, 10);
+            if (end == s.c_str() || errno != 0) fail = true;
+            else value = static_cast<T>(parsed);
+        } else {
+            std::istringstream ss(s);
+            if (!(ss >> value)) fail = true;
+        }
+        return *this;
+    }
+
+    explicit operator bool() const { return !fail; }
+};
+static TokenInput in;
+
 namespace adaptive {
 
 using ll = long long;
@@ -249,24 +287,24 @@ int adaptive_main(int N, int K_, int B_) {
     capacities.resize(K);
     gpus.resize(K);
     for (int g = 0; g < K; ++g) {
-        cin >> capacities[g];
+        in >> capacities[g];
         gpus[g].cap = capacities[g];
     }
     int arrived = 0;
     ll totalKernels = 0, scheduled = 0;
     int admissionMode = ADMIT_MODE;
     while (true) {
-        int t, incoming;
-        if (!(cin >> t >> incoming)) break;
+        int t = 0, incoming = 0;
+        if (!(in >> t >> incoming)) break;
         for (int j = 0; j < incoming; ++j) {
             Task task;
-            cin >> task.id >> task.n >> task.m;
+            in >> task.id >> task.n >> task.m;
             task.arrival = t;
             task.dur.resize(task.n);
-            for (int &x : task.dur) cin >> x;
+            for (int &x : task.dur) in >> x;
             task.edges.resize(task.m);
             for (Edge &e : task.edges) {
-                cin >> e.u >> e.v >> e.size;
+                in >> e.u >> e.v >> e.size;
                 --e.u; --e.v;
             }
             prepareTask(task);
@@ -312,6 +350,7 @@ struct Task {
     vector<Edge> edges;
     vector<vector<int>> pred, succ;
     vector<int> crit;
+    ll totalTensor = 0;
 };
 
 struct Event {
@@ -323,12 +362,37 @@ struct Event {
 struct GPU {
     ll cap = 0;
     map<ll, Event> events;
+    unordered_map<ll, pair<ll, int>> stateCache;
+    ll totalDelta = 0;
+    int totalConc = 0;
+
+    void clear() {
+        events.clear();
+        stateCache.clear();
+        totalDelta = 0;
+        totalConc = 0;
+    }
+
+    pair<ll, int> stateBefore(ll tm) {
+        if (events.empty() || tm > events.rbegin()->first) return {totalDelta, totalConc};
+        auto cached = stateCache.find(tm);
+        if (cached != stateCache.end()) return cached->second;
+        ll mem = 0;
+        int conc = 0;
+        for (const auto &[at, ev] : events) {
+            if (at >= tm) break;
+            mem += ev.pos - ev.neg;
+            conc += ev.conc;
+        }
+        stateCache.emplace(tm, make_pair(mem, conc));
+        return {mem, conc};
+    }
 };
 
 struct Plan {
     vector<int> start;
     ll duration = 0, peak = 0, peakConc = 0;
-    map<ll, Event> events;
+    vector<pair<ll, Event>> events;
 };
 
 struct Candidate {
@@ -350,6 +414,8 @@ static ll globalMakespan = 0, globalMaxFirst = 0;
 
 static void computeCriticalPath(Task &task) {
     task.crit.assign(task.n, 0);
+    task.totalTensor = 0;
+    for (const Edge &e : task.edges) task.totalTensor += e.size;
     for (int v = task.n - 1; v >= 0; --v) {
         int best = 0;
         for (int w : task.succ[v]) best = max(best, task.crit[w]);
@@ -357,8 +423,9 @@ static void computeCriticalPath(Task &task) {
     }
 }
 
-static Plan makePlan(const Task &task, int variant) {
+static Plan makePlan(const Task &task, int variant, int concurrency = -1) {
     Plan plan;
+    int limit = concurrency > 0 ? concurrency : B;
     plan.start.assign(task.n, -1);
     vector<int> indeg(task.n);
     for (int v = 0; v < task.n; ++v) indeg[v] = (int)task.pred[v].size();
@@ -387,7 +454,7 @@ static Plan makePlan(const Task &task, int variant) {
             --runningCount; ++done;
             for (int w : task.succ[v]) if (--indeg[w] == 0) ready.push({-key[w], w});
         }
-        while (!ready.empty() && runningCount < B) {
+        while (!ready.empty() && runningCount < limit) {
             int v = ready.top().second; ready.pop();
             plan.start[v] = time;
             running.push({time + task.dur[v], v});
@@ -403,67 +470,81 @@ static Plan makePlan(const Task &task, int variant) {
         maxFinish = max(maxFinish, plan.start[v] + task.dur[v]);
     }
     plan.duration = (ll)maxFinish - minStart;
+    vector<pair<ll, Event>> rawEvents;
+    rawEvents.reserve(2 * (task.edges.size() + task.n));
     for (const Edge &e : task.edges) {
-        plan.events[plan.start[e.u]].pos += e.size;
-        plan.events[plan.start[e.v] + task.dur[e.v]].neg += e.size;
+        rawEvents.push_back({plan.start[e.u], {e.size, 0, 0}});
+        rawEvents.push_back({plan.start[e.v] + task.dur[e.v], {0, e.size, 0}});
     }
     for (int v = 0; v < task.n; ++v) {
-        ++plan.events[plan.start[v]].conc;
-        --plan.events[plan.start[v] + task.dur[v]].conc;
+        rawEvents.push_back({plan.start[v], {0, 0, 1}});
+        rawEvents.push_back({plan.start[v] + task.dur[v], {0, 0, -1}});
+    }
+    sort(rawEvents.begin(), rawEvents.end(), [](const auto &a, const auto &b) {
+        return a.first < b.first;
+    });
+    for (const auto &[tm, ev] : rawEvents) {
+        if (plan.events.empty() || plan.events.back().first != tm) {
+            plan.events.push_back({tm, ev});
+        } else {
+            Event &dst = plan.events.back().second;
+            dst.pos += ev.pos;
+            dst.neg += ev.neg;
+            dst.conc += ev.conc;
+        }
     }
     ll mem = 0; int conc = 0;
-    for (auto &[tm, ev] : plan.events) {
+    for (const auto &[tm, ev] : plan.events) {
         mem += ev.pos; conc += ev.conc;
         plan.peak = max(plan.peak, mem);
         plan.peakConc = max(plan.peakConc, (ll)conc);
         mem -= ev.neg;
         plan.peak = max(plan.peak, mem);
     }
-    for (auto it = plan.events.begin(); it != plan.events.end();) {
-        if (it->second.empty()) it = plan.events.erase(it); else ++it;
-    }
+    plan.events.erase(remove_if(plan.events.begin(), plan.events.end(), [](const auto &item) {
+        return item.second.empty();
+    }), plan.events.end());
     return plan;
 }
 
-static bool profileFits(const GPU &gpu, const Plan &plan, ll begin, ll &jump) {
+static bool profileFits(GPU &gpu, const Plan &plan, ll begin, ll &jump) {
     ll end = begin + plan.duration;
-    ll mem = 0; int conc = 0;
-    auto before = gpu.events.begin();
-    while (before != gpu.events.end() && before->first < begin) {
-        mem += before->second.pos - before->second.neg;
-        conc += before->second.conc;
-        ++before;
-    }
+    auto [mem, conc] = gpu.stateBefore(begin);
     auto gi = gpu.events.lower_bound(begin);
-    auto pi = plan.events.begin();
+    size_t pi = 0;
     bool bad = false;
     while ((gi != gpu.events.end() && gi->first <= end) ||
-           (pi != plan.events.end() && pi->first <= plan.duration)) {
+           (pi < plan.events.size() && plan.events[pi].first <= plan.duration)) {
         ll tm = INF;
         if (gi != gpu.events.end() && gi->first <= end) tm = min(tm, gi->first);
-        if (pi != plan.events.end() && pi->first <= plan.duration) tm = min(tm, begin + pi->first);
+        if (pi < plan.events.size() && plan.events[pi].first <= plan.duration) {
+            tm = min(tm, begin + plan.events[pi].first);
+        }
         if (tm == INF) break;
         ll pos = 0, neg = 0; int dc = 0;
         if (gi != gpu.events.end() && gi->first == tm) {
             pos += gi->second.pos; neg += gi->second.neg; dc += gi->second.conc; ++gi;
         }
-        if (pi != plan.events.end() && begin + pi->first == tm) {
-            pos += pi->second.pos; neg += pi->second.neg; dc += pi->second.conc; ++pi;
+        if (pi < plan.events.size() && begin + plan.events[pi].first == tm) {
+            const Event &ev = plan.events[pi++].second;
+            pos += ev.pos; neg += ev.neg; dc += ev.conc;
         }
         mem += pos; conc += dc;
         if (mem < 0 || conc < 0 || mem > gpu.cap || conc > B) bad = true;
         mem -= neg;
         if (mem < 0 || conc < 0 || mem > gpu.cap || conc > B) bad = true;
         if (bad && mem >= 0 && conc >= 0 && mem <= gpu.cap && conc <= B) {
-            jump = tm + 1; return false;
+            jump = (tm == begin ? begin + 1 : tm);
+            return false;
         }
     }
     if (bad) { jump = end + 1; return false; }
     jump = begin + 1; return true;
 }
 
-static ll earliestProfileFit(const GPU &gpu, const Plan &plan, ll minBegin) {
+static ll earliestProfileFit(GPU &gpu, const Plan &plan, ll minBegin) {
     if (plan.peak > gpu.cap || plan.peakConc > B) return INF;
+    if (gpu.events.empty() || minBegin > gpu.events.rbegin()->first) return minBegin;
     ll t = minBegin;
     while (t < INF) {
         ll jump = t + 1;
@@ -476,8 +557,14 @@ static ll earliestProfileFit(const GPU &gpu, const Plan &plan, ll minBegin) {
 
 static Candidate evaluateTask(const Task &task, int currentT) {
     Candidate best;
+    static constexpr int smallVariants[] = {0, 1, 2, 3, 4, 5, 6, 7};
+    static constexpr int denseVariants[] = {0, 3, 6};
+    bool dense = task.n >= 200 || task.m >= 600;
+    const int *variants = dense ? denseVariants : smallVariants;
+    int variantCount = dense ? 3 : 8;
     vector<Plan> plans;
-    for (int v = 0; v < 8; ++v) plans.push_back(makePlan(task, v));
+    plans.reserve(variantCount);
+    for (int i = 0; i < variantCount; ++i) plans.push_back(makePlan(task, variants[i]));
     for (int v = 0; v < (int)plans.size(); ++v) {
         const Plan &plan = plans[v];
         for (int g = 0; g < K; ++g) {
@@ -493,26 +580,79 @@ static Candidate evaluateTask(const Task &task, int currentT) {
                 (cost == best.cost && completion == best.completion && capacities[g] < capacities[best.gpu]) ||
                 (cost == best.cost && completion == best.completion && capacities[g] == capacities[best.gpu] && begin < best.begin)) {
                 best.ok = true; best.cost = cost; best.completion = completion; best.first = first;
-                best.begin = begin; best.gpu = g; best.variant = v; best.plan = plan;
+                best.begin = begin; best.gpu = g; best.variant = variants[v]; best.plan = plan;
             }
         }
     }
     return best;
 }
 
+static Candidate evaluateTaskFast(const Task &task, int currentT) {
+    Candidate best;
+    Plan plan = makePlan(task, 0);
+    for (int g = 0; g < K; ++g) {
+        if (plan.peak > gpus[g].cap || plan.peakConc > B) continue;
+        ll begin = earliestProfileFit(gpus[g], plan, (ll)currentT + 1);
+        if (begin >= INF) continue;
+        ll completion = begin + plan.duration - 1;
+        ll first = begin - task.arrival;
+        ll nm = max(globalMakespan, completion), nf = max(globalMaxFirst, first);
+        ll cost = (completion - task.arrival) + (nm - globalMakespan) + (nf - globalMaxFirst);
+        if (!best.ok || cost < best.cost ||
+            (cost == best.cost && completion < best.completion) ||
+            (cost == best.cost && completion == best.completion && capacities[g] < capacities[best.gpu])) {
+            best.ok = true; best.cost = cost; best.completion = completion; best.first = first;
+            best.begin = begin; best.gpu = g; best.variant = 0; best.plan = plan;
+        }
+    }
+    return best.ok ? best : evaluateTask(task, currentT);
+}
+
+static Candidate fallbackCandidate(const Task &task, int currentT) {
+    Candidate best;
+    best.plan = makePlan(task, 3, 1);
+    for (int g = 0; g < K; ++g) {
+        if (best.plan.peak > gpus[g].cap || best.plan.peakConc > B) continue;
+        ll begin = earliestProfileFit(gpus[g], best.plan, (ll)currentT + 1);
+        if (begin >= INF) continue;
+        if (!best.ok || begin < best.begin ||
+            (begin == best.begin && capacities[g] < capacities[best.gpu])) {
+            best.ok = true;
+            best.gpu = g;
+            best.begin = begin;
+        }
+    }
+    if (!best.ok) {
+        ll last = currentT;
+        for (int g = 0; g < K; ++g) if (best.plan.peak <= gpus[g].cap && best.plan.peakConc <= B) {
+            best.gpu = g;
+            if (!gpus[g].events.empty()) last = max(last, gpus[g].events.rbegin()->first);
+            break;
+        }
+        best.begin = max(last + 1, (ll)currentT + 1);
+    }
+    best.completion = best.begin + best.plan.duration - 1;
+    best.first = best.begin - task.arrival;
+    return best;
+}
+
 static void addPlanToCalendars(const Candidate &cand) {
     GPU &gpu = gpus[cand.gpu];
     for (const auto &[rt, ev] : cand.plan.events) {
-        Event &dst = gpu.events[cand.begin + rt];
-        dst.pos += ev.pos; dst.neg += ev.neg; dst.conc += ev.conc;
+        ll at = cand.begin + rt;
+        Event &dst = gpu.events[at];
+        dst.pos += ev.pos;
+        dst.neg += ev.neg;
+        dst.conc += ev.conc;
+        gpu.totalDelta += ev.pos - ev.neg;
+        gpu.totalConc += ev.conc;
+        if (dst.empty()) gpu.events.erase(at);
     }
-    for (auto it = gpu.events.begin(); it != gpu.events.end();) {
-        if (it->second.empty()) it = gpu.events.erase(it); else ++it;
-    }
+    gpu.stateCache.clear();
 }
 
 static void rebuildCalendars(const vector<Commit> &committed) {
-    for (auto &gpu : gpus) gpu.events.clear();
+    for (auto &gpu : gpus) gpu.clear();
     for (const auto &c : committed) addPlanToCalendars(c.cand);
 }
 
@@ -520,28 +660,32 @@ static void replan(vector<Task> &pending, vector<Candidate> &candidates, const v
     rebuildCalendars(committed);
     ll savedMakespan = globalMakespan, savedMaxFirst = globalMaxFirst;
     sort(pending.begin(), pending.end(), [](const Task &a, const Task &b) {
-        ll sa = 0, sb = 0;
-        for (auto &e : a.edges) sa += e.size;
-        for (auto &e : b.edges) sb += e.size;
-        if (sa != sb) return sa < sb;
+        if (a.totalTensor != b.totalTensor) return a.totalTensor < b.totalTensor;
         return a.id < b.id;
     });
     candidates.assign(pending.size(), Candidate());
     for (int i = 0; i < (int)pending.size(); ++i) {
         Candidate best = evaluateTask(pending[i], currentT);
-        if (!best.ok) {
-            best.plan = makePlan(pending[i], 0);
-            ll last = currentT;
-            for (int g = 0; g < K; ++g) if (best.plan.peak <= gpus[g].cap && best.plan.peakConc <= B) {
-                best.gpu = g;
-                if (!gpus[g].events.empty()) last = max(last, gpus[g].events.rbegin()->first);
-                break;
-            }
-            best.begin = max(last + 1, (ll)currentT + 1);
-            best.completion = best.begin + best.plan.duration - 1;
-            best.first = best.begin - pending[i].arrival;
-        }
+        if (!best.ok) best = fallbackCandidate(pending[i], currentT);
         candidates[i] = best;
+        addPlanToCalendars(best);
+        globalMakespan = max(globalMakespan, best.completion);
+        globalMaxFirst = max(globalMaxFirst, best.first);
+    }
+    globalMakespan = savedMakespan;
+    globalMaxFirst = savedMaxFirst;
+}
+
+static void appendFast(vector<Task> &pending, vector<Candidate> &candidates, size_t oldPendingCount, int currentT) {
+    ll savedMakespan = globalMakespan, savedMaxFirst = globalMaxFirst;
+    for (const Candidate &cand : candidates) {
+        globalMakespan = max(globalMakespan, cand.completion);
+        globalMaxFirst = max(globalMaxFirst, cand.first);
+    }
+    for (size_t i = oldPendingCount; i < pending.size(); ++i) {
+        Candidate best = evaluateTaskFast(pending[i], currentT);
+        if (!best.ok) best = fallbackCandidate(pending[i], currentT);
+        candidates.push_back(best);
         addPlanToCalendars(best);
         globalMakespan = max(globalMakespan, best.completion);
         globalMaxFirst = max(globalMaxFirst, best.first);
@@ -556,36 +700,51 @@ int rolling_main(int N, int K_, int B_) {
     K = K_;
     B = B_;
     capacities.resize(K); gpus.resize(K);
-    for (int g = 0; g < K; ++g) { cin >> capacities[g]; gpus[g].cap = capacities[g]; }
+    for (int g = 0; g < K; ++g) { in >> capacities[g]; gpus[g].cap = capacities[g]; }
 
     vector<Task> pending;
     vector<Candidate> candidates;
     vector<Commit> committed;
     int arrived = 0;
+    size_t pendingNodes = 0;
     bool dirty = true;
+    bool fastMode = false;
+    double cpuStart = (double)clock() / CLOCKS_PER_SEC;
     while (true) {
-        int t, incoming;
-        if (!(cin >> t >> incoming)) break;
+        int t = 0, incoming = 0;
+        if (!(in >> t >> incoming)) break;
+        size_t oldPendingCount = pending.size();
         if (incoming > 0) {
             for (int j = 0; j < incoming; ++j) {
                 Task task;
-                cin >> task.id >> task.n >> task.m;
+                in >> task.id >> task.n >> task.m;
                 task.arrival = t;
                 task.dur.resize(task.n);
-                for (int &x : task.dur) cin >> x;
+                for (int &x : task.dur) in >> x;
                 task.edges.resize(task.m);
                 task.pred.assign(task.n, {}); task.succ.assign(task.n, {});
                 for (Edge &e : task.edges) {
-                    cin >> e.u >> e.v >> e.size; --e.u; --e.v;
+                    in >> e.u >> e.v >> e.size; --e.u; --e.v;
                     task.pred[e.v].push_back(e.u); task.succ[e.u].push_back(e.v);
                 }
                 computeCriticalPath(task);
+                pendingNodes += task.n;
                 pending.push_back(std::move(task));
                 ++arrived;
             }
-            dirty = true;
+            if (!fastMode && (double)clock() / CLOCKS_PER_SEC - cpuStart > 0.20) {
+                fastMode = true;
+                dirty = false;
+            }
+            if (fastMode) {
+                appendFast(pending, candidates, oldPendingCount, t);
+                dirty = false;
+            } else {
+                replan(pending, candidates, committed, t);
+                dirty = false;
+            }
         }
-        if (dirty) {
+        if (dirty && !fastMode) {
             replan(pending, candidates, committed, t);
             dirty = false;
         }
@@ -606,24 +765,29 @@ int rolling_main(int N, int K_, int B_) {
         }
 
         vector<array<int, 4>> decisions;
-        vector<Task> nextPending;
-        vector<Candidate> nextCandidates;
-        for (int i = 0; i < (int)pending.size(); ++i) {
+        size_t kept = 0;
+        for (size_t i = 0; i < pending.size(); ++i) {
             if (candidates[i].begin <= t + 1) {
                 const Task &task = pending[i];
                 const Candidate &cand = candidates[i];
                 for (int v = 0; v < task.n; ++v) decisions.push_back({task.id, v + 1, (int)(cand.begin + cand.plan.start[v]), cand.gpu + 1});
                 committed.push_back({task.id, task.n, cand});
+                pendingNodes -= task.n;
                 globalMakespan = max(globalMakespan, cand.completion);
                 globalMaxFirst = max(globalMaxFirst, cand.first);
-                dirty = true;
+                if (!fastMode && pendingNodes <= 160 && pending.size() <= 12) dirty = true;
             } else {
-                nextPending.push_back(std::move(pending[i]));
-                nextCandidates.push_back(candidates[i]);
+                if (kept != i) {
+                    pending[kept] = std::move(pending[i]);
+                    candidates[kept] = std::move(candidates[i]);
+                }
+                ++kept;
             }
         }
-        pending.swap(nextPending);
-        candidates.swap(nextCandidates);
+        if (kept != pending.size()) {
+            pending.resize(kept);
+            candidates.resize(kept);
+        }
         cout << decisions.size() << '\n';
         for (auto &d : decisions) cout << d[0] << ' ' << d[1] << ' ' << d[2] << ' ' << d[3] << '\n';
         cout.flush();
@@ -633,14 +797,723 @@ int rolling_main(int N, int K_, int B_) {
 }
 }
 
+
+namespace offline {
+
+using ll = long long;
+using ld = long double;
+
+struct Edge {
+    int u = 0, v = 0;
+    ll size = 0;
+};
+
+struct Node {
+    int task = 0, local = 0, dur = 0, crit = 0;
+    ll outSum = 0;
+    vector<int> pred, succ, inEdges;
+};
+
+struct Task {
+    int id = 0, begin = 0, end = 0;
+    ll totalTensor = 0, sumDur = 0, sinkSum = 0;
+    int crit = 0;
+};
+
+struct Problem {
+    int n = 0, k = 0, b = 0;
+    vector<ll> cap;
+    vector<Task> tasks;
+    vector<Node> nodes;
+    vector<Edge> edges;
+};
+
+static Problem readProblem(int N_, int K_, int B_) {
+    Problem p;
+    int now = 0, incoming = 0;
+    p.n = N_; p.k = K_; p.b = B_;
+    p.cap.resize(p.k);
+    for (ll &x : p.cap) in >> x;
+    if (!(in >> now >> incoming) || now != 0 || incoming != p.n) {
+        throw runtime_error("offline_agent expects every task at time 0");
+    }
+    p.tasks.reserve(p.n);
+    for (int ti = 0; ti < p.n; ++ti) {
+        int id = 0, nv = 0, ne = 0;
+        in >> id >> nv >> ne;
+        Task t;
+        t.id = id;
+        t.begin = (int)p.nodes.size();
+        t.end = t.begin + nv;
+        vector<int> dur(nv);
+        for (int &x : dur) in >> x;
+        vector<Edge> localEdges(ne);
+        for (Edge &e : localEdges) {
+            in >> e.u >> e.v >> e.size;
+            --e.u;
+            --e.v;
+        }
+        p.nodes.resize(t.end);
+        for (int v = 0; v < nv; ++v) {
+            Node &node = p.nodes[t.begin + v];
+            node.task = ti;
+            node.local = v;
+            node.dur = dur[v];
+            t.sumDur += dur[v];
+        }
+        for (const Edge &e : localEdges) {
+            Edge ge{e.u + t.begin, e.v + t.begin, e.size};
+            p.edges.push_back(ge);
+            p.nodes[ge.u].succ.push_back(ge.v);
+            p.nodes[ge.v].pred.push_back(ge.u);
+            p.nodes[ge.v].inEdges.push_back((int)p.edges.size() - 1);
+            p.nodes[ge.u].outSum += e.size;
+            t.totalTensor += e.size;
+        }
+        for (int v = nv - 1; v >= 0; --v) {
+            Node &node = p.nodes[t.begin + v];
+            int tail = 0;
+            for (int w : node.succ) tail = max(tail, p.nodes[w].crit);
+            node.crit = node.dur + tail;
+            t.crit = max(t.crit, node.crit);
+        }
+        for (const Edge &e : localEdges) {
+            if (p.nodes[e.u + t.begin].succ.empty()) t.sinkSum += e.size;
+        }
+        p.tasks.push_back(t);
+    }
+    return p;
+}
+
+struct Schedule {
+    vector<int> start, gpu;
+    ll value = LLONG_MAX, sumCompletion = 0, makespan = 0, maxFirst = 0;
+};
+
+static void evaluate(const Problem &p, Schedule &s) {
+    s.sumCompletion = 0;
+    s.makespan = 0;
+    s.maxFirst = 0;
+    for (const Task &t : p.tasks) {
+        ll completion = LLONG_MIN;
+        int first = INT_MAX;
+        for (int i = t.begin; i < t.end; ++i) {
+            completion = max(completion, (ll)s.start[i] + p.nodes[i].dur - 1);
+            first = min(first, s.start[i]);
+        }
+        s.sumCompletion += completion;
+        s.makespan = max(s.makespan, completion);
+        s.maxFirst = max(s.maxFirst, (ll)first);
+    }
+    s.value = s.sumCompletion + s.makespan + s.maxFirst;
+}
+
+static bool validateSchedule(const Problem &p, Schedule &s) {
+    int total = (int)p.nodes.size();
+    if ((int)s.start.size() != total || (int)s.gpu.size() != total) return false;
+    ll tmax = 0;
+    for (const Node &node : p.nodes) tmax += node.dur;
+    for (int i = 0; i < total; ++i) {
+        if (s.start[i] <= 0 || s.start[i] > tmax) return false;
+        if (s.gpu[i] < 0 || s.gpu[i] >= p.k) return false;
+    }
+    for (const Edge &e : p.edges) {
+        if (s.start[e.u] + p.nodes[e.u].dur > s.start[e.v]) return false;
+    }
+    struct Event {
+        ll time, pos = 0, neg = 0;
+        int dc = 0;
+        bool operator<(const Event &other) const { return time < other.time; }
+    };
+    vector<vector<Event>> events(p.k);
+    for (int i = 0; i < total; ++i) {
+        int g = s.gpu[i];
+        events[g].push_back({s.start[i], 0, 0, 1});
+        events[g].push_back({(ll)s.start[i] + p.nodes[i].dur, 0, 0, -1});
+    }
+    for (const Edge &e : p.edges) {
+        int gu = s.gpu[e.u], gv = s.gpu[e.v];
+        ll su = s.start[e.u], sv = s.start[e.v];
+        ll fv = (ll)sv + p.nodes[e.v].dur;
+        if (gu == gv) {
+            events[gu].push_back({su, e.size, 0, 0});
+            events[gu].push_back({fv, 0, e.size, 0});
+        } else {
+            events[gu].push_back({su, e.size, 0, 0});
+            events[gu].push_back({sv + 1, 0, e.size, 0});
+            events[gv].push_back({sv, e.size, 0, 0});
+            events[gv].push_back({fv, 0, e.size, 0});
+        }
+    }
+    for (int g = 0; g < p.k; ++g) {
+        auto &ev = events[g];
+        sort(ev.begin(), ev.end());
+        ll mem = 0;
+        int conc = 0;
+        for (size_t i = 0; i < ev.size();) {
+            size_t j = i;
+            ll pos = 0, neg = 0;
+            int dc = 0;
+            while (j < ev.size() && ev[j].time == ev[i].time) {
+                pos += ev[j].pos;
+                neg += ev[j].neg;
+                dc += ev[j].dc;
+                ++j;
+            }
+            mem += pos;
+            conc += dc;
+            if (mem < 0 || mem > p.cap[g] || conc < 0 || conc > p.b) return false;
+            mem -= neg;
+            if (mem < 0 || mem > p.cap[g]) return false;
+            i = j;
+        }
+    }
+    evaluate(p, s);
+    return true;
+}
+
+struct Config {
+    int priority = 0, gpuMode = 0;
+    bool freshFirst = false;
+    double jitter = 0.0;
+    uint64_t seed = 0;
+    const vector<int> *hint = nullptr;
+};
+
+static uint64_t mix64(uint64_t x) {
+    x += 0x9e3779b97f4a7c15ULL;
+    x = (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9ULL;
+    x = (x ^ (x >> 27)) * 0x94d049bb133111ebULL;
+    return x ^ (x >> 31);
+}
+
+static ld randomSigned(uint64_t seed, int node) {
+    uint64_t x = mix64(seed ^ (0xd1b54a32d192ed03ULL * (uint64_t)(node + 1)));
+    return (ld)(x >> 11) * (2.0L / 9007199254740992.0L) - 1.0L;
+}
+
+struct Release {
+    ll time;
+    int gpu;
+    ll amount;
+    bool operator>(const Release &other) const { return time > other.time; }
+};
+
+struct Simulation {
+    bool ok = false;
+    Schedule schedule;
+};
+
+static Simulation simulate(const Problem &p, const Config &cfg, chrono::steady_clock::time_point deadline) {
+    Simulation result;
+    int total = (int)p.nodes.size();
+    Schedule &s = result.schedule;
+    s.start.assign(total, -1);
+    s.gpu.assign(total, -1);
+    vector<unsigned char> state(total, 0);
+    vector<int> remaining(total), taskFirst(p.n, INT_MAX);
+    vector<ll> remainingWork(p.n), mem(p.k, 0), assignedWork(p.k, 0);
+    vector<int> running(p.k, 0), ready;
+    priority_queue<pair<ll, int>, vector<pair<ll, int>>, greater<pair<ll, int>>> finishes;
+    priority_queue<Release, vector<Release>, greater<Release>> releases;
+    for (int ti = 0; ti < p.n; ++ti) remainingWork[ti] = p.tasks[ti].sumDur;
+    for (int i = 0; i < total; ++i) {
+        remaining[i] = (int)p.nodes[i].pred.size();
+        if (remaining[i] == 0) {
+            state[i] = 1;
+            ready.push_back(i);
+        }
+    }
+
+    auto better = [&](int a, int b) {
+        const Node &na = p.nodes[a], &nb = p.nodes[b];
+        const Task &ta = p.tasks[na.task], &tb = p.tasks[nb.task];
+        if (cfg.freshFirst) {
+            bool ua = taskFirst[na.task] == INT_MAX;
+            bool ub = taskFirst[nb.task] == INT_MAX;
+            if (ua != ub) return ua;
+        }
+        ld ka = 0, kb = 0;
+        switch (cfg.priority) {
+            case 0: ka = -(ld)na.crit * 1000000 - na.dur * 1000; break;
+            case 1: ka = -(ld)na.dur * 1000000 - na.crit * 1000; break;
+            case 2: ka = remainingWork[na.task] * 1000000 - (ld)na.crit * 1000; break;
+            case 3: ka = -(ld)ta.crit * 1000000 - (ld)na.crit * 1000; break;
+            case 4: ka = -remainingWork[na.task] * 1000000 + na.task * 1000; break;
+            case 5: ka = (ld)na.task * 1000000 + na.local; break;
+            case 6: ka = -(ld)na.succ.size() * 1000000 - (ld)na.crit * 1000; break;
+            default: ka = (ld)(mix64(cfg.seed ^ (uint64_t)(a + 1)) >> 1); break;
+        }
+        switch (cfg.priority) {
+            case 0: kb = -(ld)nb.crit * 1000000 - nb.dur * 1000; break;
+            case 1: kb = -(ld)nb.dur * 1000000 - nb.crit * 1000; break;
+            case 2: kb = remainingWork[nb.task] * 1000000 - (ld)nb.crit * 1000; break;
+            case 3: kb = -(ld)tb.crit * 1000000 - (ld)nb.crit * 1000; break;
+            case 4: kb = -remainingWork[nb.task] * 1000000 + nb.task * 1000; break;
+            case 5: kb = (ld)nb.task * 1000000 + nb.local; break;
+            case 6: kb = -(ld)nb.succ.size() * 1000000 - (ld)nb.crit * 1000; break;
+            default: kb = (ld)(mix64(cfg.seed ^ (uint64_t)(b + 1)) >> 1); break;
+        }
+        if (cfg.jitter != 0.0 && cfg.priority != 7) {
+            ld scale = max(1.0L, max(fabsl(ka), fabsl(kb)));
+            ka += randomSigned(cfg.seed, a) * (ld)cfg.jitter * scale;
+            kb += randomSigned(cfg.seed, b) * (ld)cfg.jitter * scale;
+        }
+        if (ka != kb) return ka < kb;
+        if (na.task != nb.task) return na.task < nb.task;
+        return na.local < nb.local;
+    };
+
+    auto chooseGPU = [&](int i) {
+        const Node &node = p.nodes[i];
+        int bestGpu = -1;
+        ld bestScore = 1e100L;
+        for (int g = 0; g < p.k; ++g) {
+            if (running[g] >= p.b) continue;
+            ll cross = 0;
+            int sameCount = 0;
+            for (int ei : node.inEdges) {
+                const Edge &e = p.edges[ei];
+                if (s.gpu[e.u] == g) {
+                    ++sameCount;
+                } else {
+                    cross += e.size;
+                }
+            }
+            ll add = node.outSum + cross;
+            if (mem[g] + add > p.cap[g]) continue;
+            ld work = assignedWork[g];
+            ld ratio = (ld)(mem[g] + add) / max(1LL, p.cap[g]);
+            ld score = 0;
+            switch (cfg.gpuMode) {
+                case 0: score = cross * 1e12L + work * 1e5L + running[g] * 1e6L + ratio * 1e3L; break;
+                case 1: score = work * 1e6L + running[g] * 1e4L + cross * 100 + ratio * 1e3L; break;
+                case 2: score = cross * 1e5L + work * 100 + running[g] * 10 + ratio * 1e3L; break;
+                case 3: score = ratio * 1e12L + cross * 1e5L + work; break;
+                case 4: score = (cross ? 1e15L : 0) + cross * 1e8L + work * 1e3L + running[g]; break;
+                case 5: score = work * 1e6L + cross * 10 + ratio * 1e3L; break;
+                case 6: score = -(ld)(mem[g] + add) * 1e6L + cross * 10 + work; break;
+                case 7: score = -(ld)p.cap[g] * 1e6L + cross * 100 + work; break;
+                case 8: score = running[g] * 1e12L + work * 1e6L + cross * 100; break;
+                case 9:
+                    if (cfg.hint && (*cfg.hint)[i] == g) score -= 1e18L;
+                    score += cross * 1e5L + work * 100 + running[g] * 10 + ratio * 1e3L;
+                    break;
+                default: score = sameCount * 1e12L - cross * 1e6L + work * 1e3L; break;
+            }
+            if (score < bestScore) {
+                bestScore = score;
+                bestGpu = g;
+            }
+        }
+        return bestGpu;
+    };
+
+    ll now = 1;
+    int scheduled = 0;
+    while (scheduled < total) {
+        if (chrono::steady_clock::now() >= deadline) return result;
+        while (!finishes.empty() && finishes.top().first <= now) {
+            auto [finish, i] = finishes.top();
+            finishes.pop();
+            if (finish != now) return result;
+            state[i] = 3;
+            --running[s.gpu[i]];
+            for (int w : p.nodes[i].succ) {
+                if (state[w] == 0 && --remaining[w] == 0) {
+                    state[w] = 1;
+                    ready.push_back(w);
+                }
+            }
+        }
+        ready.erase(remove_if(ready.begin(), ready.end(), [&](int i) { return state[i] != 1; }), ready.end());
+        sort(ready.begin(), ready.end(), better);
+        vector<int> deferred;
+        for (int i : ready) {
+            if (state[i] != 1) continue;
+            int g = chooseGPU(i);
+            if (g < 0) {
+                deferred.push_back(i);
+                continue;
+            }
+            const Node &node = p.nodes[i];
+            ll crossSum = 0;
+            for (int ei : node.inEdges) {
+                const Edge &e = p.edges[ei];
+                if (s.gpu[e.u] != g) crossSum += e.size;
+            }
+            s.start[i] = (int)now;
+            s.gpu[i] = g;
+            state[i] = 2;
+            ++running[g];
+            ++scheduled;
+            assignedWork[g] += node.dur;
+            remainingWork[node.task] -= node.dur;
+            taskFirst[node.task] = min(taskFirst[node.task], (int)now);
+            mem[g] += node.outSum + crossSum;
+            ll finish = now + node.dur;
+            finishes.push({finish, i});
+            for (int ei : node.inEdges) {
+                const Edge &e = p.edges[ei];
+                int pg = s.gpu[e.u];
+                if (pg == g) {
+                    releases.push({finish, g, e.size});
+                } else {
+                    releases.push({now + 1, pg, e.size});
+                    releases.push({finish, g, e.size});
+                }
+            }
+        }
+        ready.swap(deferred);
+        while (!releases.empty() && releases.top().time <= now) {
+            Release r = releases.top();
+            releases.pop();
+            if (r.time != now) return result;
+            mem[r.gpu] -= r.amount;
+            if (mem[r.gpu] < 0) return result;
+        }
+        if (scheduled == total) break;
+        ll next = LLONG_MAX;
+        if (!finishes.empty()) next = min(next, finishes.top().first);
+        if (!releases.empty()) next = min(next, releases.top().time);
+        if (next == LLONG_MAX || next <= now) return result;
+        now = next;
+    }
+    evaluate(p, s);
+    result.ok = true;
+    return result;
+}
+
+static bool conservativeSchedule(const Problem &p, Schedule &best) {
+    vector<int> order(p.n);
+    iota(order.begin(), order.end(), 0);
+    bool found = false;
+    for (int orderMode = 0; orderMode < 7; ++orderMode) {
+        sort(order.begin(), order.end(), [&](int a, int b) {
+            const Task &x = p.tasks[a], &y = p.tasks[b];
+            switch (orderMode) {
+                case 0: return x.totalTensor != y.totalTensor ? x.totalTensor < y.totalTensor : x.id < y.id;
+                case 1: return x.sumDur != y.sumDur ? x.sumDur < y.sumDur : x.id < y.id;
+                case 2: return x.totalTensor != y.totalTensor ? x.totalTensor > y.totalTensor : x.id < y.id;
+                case 3: return x.sumDur != y.sumDur ? x.sumDur > y.sumDur : x.id < y.id;
+                case 4: return x.sinkSum != y.sinkSum ? x.sinkSum < y.sinkSum : x.id < y.id;
+                case 5: return x.sinkSum != y.sinkSum ? x.sinkSum > y.sinkSum : x.id < y.id;
+                default: return x.crit != y.crit ? x.crit > y.crit : x.id < y.id;
+            }
+        });
+        for (int packMode = 0; packMode < 4; ++packMode) {
+            vector<int> assign(p.n, -1);
+            vector<ll> permanent(p.k, 0);
+            bool possible = true;
+            for (int ti : order) {
+                const Task &t = p.tasks[ti];
+                int chosen = -1;
+                ll chosenKey = LLONG_MAX;
+                for (int g = 0; g < p.k; ++g) {
+                    if (permanent[g] + t.totalTensor > p.cap[g]) continue;
+                    ll key = 0;
+                    if (packMode == 0) key = p.cap[g];
+                    else if (packMode == 1) key = permanent[g];
+                    else if (packMode == 2) key = -(p.cap[g] - permanent[g] - t.totalTensor);
+                    else key = (ll)((ld)permanent[g] * 1000000 / max(1LL, p.cap[g]));
+                    if (key < chosenKey) {
+                        chosenKey = key;
+                        chosen = g;
+                    }
+                }
+                if (chosen < 0) {
+                    possible = false;
+                    break;
+                }
+                assign[ti] = chosen;
+                permanent[chosen] += t.sinkSum;
+            }
+            if (!possible) continue;
+            Schedule cand;
+            cand.start.assign(p.nodes.size(), -1);
+            cand.gpu.assign(p.nodes.size(), -1);
+            ll now = 0;
+            for (int ti : order) {
+                const Task &t = p.tasks[ti];
+                for (int i = t.begin; i < t.end; ++i) {
+                    cand.start[i] = (int)now;
+                    cand.gpu[i] = assign[ti];
+                    now += p.nodes[i].dur;
+                }
+            }
+            if (validateSchedule(p, cand) && (!found || cand.value < best.value)) {
+                best = move(cand);
+                found = true;
+            }
+        }
+    }
+    return found;
+}
+
+static bool baselineLikeSchedule(const Problem &p, Schedule &best) {
+    int total = (int)p.nodes.size();
+    Schedule cand;
+    cand.start.assign(total, -1);
+    cand.gpu.assign(total, -1);
+    vector<int> remaining(total), assigned(p.n, -1), waiting(p.n);
+    vector<unsigned char> state(total, 0);
+    vector<ll> reserved(p.k, 0);
+    vector<int> running(p.k, 0);
+    vector<deque<int>> queues(p.k);
+    priority_queue<tuple<ll, int, int, int>, vector<tuple<ll, int, int, int>>,
+                   greater<tuple<ll, int, int, int>>> events;
+    iota(waiting.begin(), waiting.end(), 0);
+    for (int i = 0; i < total; ++i) remaining[i] = (int)p.nodes[i].pred.size();
+    int scheduled = 0;
+    ll decision = 0;
+
+    auto admit = [&]() {
+        sort(waiting.begin(), waiting.end(), [&](int a, int b) {
+            if (p.tasks[a].totalTensor != p.tasks[b].totalTensor)
+                return p.tasks[a].totalTensor < p.tasks[b].totalTensor;
+            return p.tasks[a].id < p.tasks[b].id;
+        });
+        vector<int> still;
+        for (int ti : waiting) {
+            int chosen = -1;
+            for (int g = p.k - 1; g >= 0; --g) {
+                if (p.cap[g] - reserved[g] >= p.tasks[ti].totalTensor) {
+                    chosen = g;
+                    break;
+                }
+            }
+            if (chosen < 0) {
+                still.push_back(ti);
+                continue;
+            }
+            assigned[ti] = chosen;
+            reserved[chosen] += p.tasks[ti].totalTensor;
+            const Task &t = p.tasks[ti];
+            for (int i = t.begin; i < t.end; ++i) {
+                if (remaining[i] == 0) {
+                    state[i] = 1;
+                    queues[chosen].push_back(i);
+                }
+            }
+        }
+        waiting.swap(still);
+    };
+
+    while (scheduled < total) {
+        admit();
+        ll start = decision + 1;
+        while (!events.empty() && get<0>(events.top()) <= start) {
+            auto [finish, g, ti, local] = events.top();
+            events.pop();
+            if (finish != start) return false;
+            int i = p.tasks[ti].begin + local;
+            state[i] = 3;
+            --running[g];
+            ll inputSum = 0;
+            for (int ei : p.nodes[i].inEdges) inputSum += p.edges[ei].size;
+            reserved[g] -= inputSum;
+            for (int w : p.nodes[i].succ) {
+                if (state[w] == 0 && --remaining[w] == 0) {
+                    state[w] = 1;
+                    queues[g].push_back(w);
+                }
+            }
+        }
+        for (int g = 0; g < p.k; ++g) {
+            while (!queues[g].empty() && running[g] < p.b) {
+                int i = queues[g].front();
+                queues[g].pop_front();
+                if (state[i] != 1) continue;
+                const Node &node = p.nodes[i];
+                state[i] = 2;
+                ++running[g];
+                ++scheduled;
+                cand.start[i] = (int)start;
+                cand.gpu[i] = g;
+                events.push({start + node.dur, g, node.task, node.local});
+            }
+        }
+        if (scheduled == total) break;
+        bool fits = false;
+        for (int ti : waiting) {
+            for (int g = 0; g < p.k; ++g) {
+                if (p.cap[g] - reserved[g] >= p.tasks[ti].totalTensor) {
+                    fits = true;
+                    break;
+                }
+            }
+            if (fits) break;
+        }
+        ll nextDecision;
+        if (fits) nextDecision = decision + 1;
+        else if (!events.empty()) nextDecision = get<0>(events.top()) - 1;
+        else return false;
+        if (nextDecision <= decision) return false;
+        decision = nextDecision;
+    }
+    if (!validateSchedule(p, cand)) return false;
+    if (cand.value < best.value) {
+        best = move(cand);
+        return true;
+    }
+    return false;
+}
+
+
+static bool serialSchedule(const Problem &p, Schedule &best) {
+    Schedule cand;
+    int total = (int)p.nodes.size();
+    cand.start.assign(total, -1);
+    cand.gpu.assign(total, -1);
+    int now = 1;
+    for (const Task &t : p.tasks) {
+        for (int i = t.begin; i < t.end; ++i) {
+            cand.start[i] = now;
+            cand.gpu[i] = 0;
+            now += p.nodes[i].dur;
+        }
+    }
+    evaluate(p, cand);
+    best = move(cand);
+    return true;
+}
+
+static int envInt(const char *name, int fallback) {
+    const char *s = getenv(name);
+    if (!s || !*s) return fallback;
+    try { return stoi(s); } catch (...) { return fallback; }
+}
+
+static int offlineBudgetMs = 650;
+
+int offline_main(int N, int K_, int B_) {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    Problem p = readProblem(N, K_, B_);
+    int total = (int)p.nodes.size();
+    if (total == 0) {
+        cout << 0 << '\n';
+        return 0;
+    }
+    auto started = chrono::steady_clock::now();
+    int budgetMs = max(1, envInt("OFFLINE_AGENT_BUDGET_MS", 1500));
+    auto deadline = started + chrono::milliseconds(budgetMs);
+    Schedule best;
+    bool haveBest = total > 6000 ? serialSchedule(p, best) : conservativeSchedule(p, best);
+    if (total <= 6000 && chrono::steady_clock::now() < deadline) {
+        if (baselineLikeSchedule(p, best)) haveBest = true;
+    }
+
+    int defaultAttempts;
+    if (total <= 100) defaultAttempts = 320;
+    else if (total <= 400) defaultAttempts = 220;
+    else if (total <= 1500) defaultAttempts = 120;
+    else if (total <= 6000) defaultAttempts = 48;
+    else if (total <= 20000) defaultAttempts = 20;
+    else defaultAttempts = p.k >= 32 ? 1 : 0;
+    int attempts = max(0, envInt("OFFLINE_AGENT_ATTEMPTS", defaultAttempts));
+
+    auto consider = [&](Simulation &&cand) {
+        if (!cand.ok || cand.schedule.value >= best.value) return;
+        if (validateSchedule(p, cand.schedule)) {
+            best = move(cand.schedule);
+            haveBest = true;
+        }
+    };
+
+    int fixed = min(attempts, 72);
+    for (int a = 0; a < fixed && chrono::steady_clock::now() < deadline; ++a) {
+        Config cfg;
+        cfg.priority = a % 8;
+        cfg.gpuMode = (a / 8) % 9;
+        cfg.freshFirst = ((a / 8) + a) % 2 == 0;
+        cfg.seed = 0x123456789abcdef0ULL + (uint64_t)a;
+        consider(simulate(p, cfg, deadline));
+    }
+    for (int a = fixed; a < attempts && chrono::steady_clock::now() < deadline; ++a) {
+        Config cfg;
+        cfg.priority = a % 8;
+        cfg.gpuMode = (a * 7) % 11;
+        cfg.freshFirst = a % 3 == 0;
+        cfg.jitter = 0.03 + (double)(mix64((uint64_t)a) % 40) / 100.0;
+        cfg.seed = mix64(0x9e3779b97f4a7c15ULL * (uint64_t)(a + 1));
+        if (haveBest && a % 2 == 0) cfg.hint = &best.gpu;
+        consider(simulate(p, cfg, deadline));
+    }
+
+    if (!haveBest) {
+        best.start.assign(total, 1);
+        best.gpu.assign(total, 0);
+        int now = 1;
+        for (int ti = 0; ti < p.n; ++ti) {
+            const Task &t = p.tasks[ti];
+            for (int i = t.begin; i < t.end; ++i) {
+                best.start[i] = now;
+                best.gpu[i] = 0;
+                now += p.nodes[i].dur;
+            }
+        }
+    }
+    cout << total << '\n';
+    for (int i = 0; i < total; ++i) {
+        const Node &node = p.nodes[i];
+        cout << p.tasks[node.task].id << ' ' << node.local + 1 << ' '
+             << best.start[i] << ' ' << best.gpu[i] + 1 << '\n';
+    }
+    cout.flush();
+    return 0;
+}
+}
+
 int main() {
     ios::sync_with_stdio(false);
     cin.tie(nullptr);
+
     int N, K, B;
-    if (!(cin >> N >> K >> B)) return 0;
-    if (N > 200) return adaptive::adaptive_main(N, K, B);
-    if (K == 2 && (B == 2 || B == 3)) return adaptive::adaptive_main(N, K, B);
-    if (N <= 4) return rolling::rolling_main(N, K, B);
-    if (N <= 8 && B >= 5) return rolling::rolling_main(N, K, B);
+    if (!(std::cin >> N >> K >> B)) return 0;
+
+    vector<long long> caps(K);
+    for (long long &x : caps) {
+        std::cin >> x;
+        in.prefix.push_back(to_string(x));
+    }
+
+    int t = 0, incoming = 0;
+    std::cin >> t >> incoming;
+    in.prefix.push_back(to_string(t));
+    in.prefix.push_back(to_string(incoming));
+
+    long long totalNodes = 0;
+    for (int j = 0; j < incoming; ++j) {
+        int id, n, m;
+        std::cin >> id >> n >> m;
+        in.prefix.push_back(to_string(id));
+        in.prefix.push_back(to_string(n));
+        in.prefix.push_back(to_string(m));
+        totalNodes += n;
+        for (int v = 0; v < n; ++v) {
+            int d;
+            std::cin >> d;
+            in.prefix.push_back(to_string(d));
+        }
+        for (int e = 0; e < m; ++e) {
+            int u, v, s;
+            std::cin >> u >> v >> s;
+            in.prefix.push_back(to_string(u));
+            in.prefix.push_back(to_string(v));
+            in.prefix.push_back(to_string(s));
+        }
+    }
+
+    bool allAtOnce = (t == 0 && incoming == N);
+    offline::offlineBudgetMs = totalNodes > 20000 ? 450 : 650;
+    if (allAtOnce) {
+        return offline::offline_main(N, K, B);
+    }
+
+    if (K == 1 && (B == 2 || B == 3)) return adaptive::adaptive_main(N, K, B);
+    if (N <= 50) return rolling::rolling_main(N, K, B);
+    if (N <= 100 && B >= 16) return rolling::rolling_main(N, K, B);
+    if (N <= 200 && B >= 64) return rolling::rolling_main(N, K, B);
     return adaptive::adaptive_main(N, K, B);
 }
