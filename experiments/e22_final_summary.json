@@ -1,0 +1,72 @@
+{
+  "current": "Solution.exe",
+  "candidate": "e22_solution.exe",
+  "compile": "D:/huawei/w64devkit/w64devkit/bin/g++.exe -std=c++17 -O2 -static e22_solution.cpp -o e22_solution.exe",
+  "source_base": "E21_1_solution.cpp",
+  "source_base_sha256": "bfe74e8bff127b72cccf2f5fd207d6cc66cff579ff5a5ec23fcf1cf1fefa5140",
+  "gate": "online && N<=12 && 2<=K<=6 && 1<=B<=4",
+  "target": {
+    "cases": 454,
+    "valid": 454,
+    "invalid": 0,
+    "score_avg": 1.189631746678613,
+    "score_delta_vs_current_avg": 0.011504925506005487,
+    "relative_value_delta_vs_current_avg": 0.014979861786122954,
+    "win_tie_loss": {
+      "win": 132,
+      "tie": 322,
+      "loss": 0
+    },
+    "runtime_avg": 0.0578220442727481,
+    "runtime_max": 0.7232939000095939,
+    "current_runtime_max": 0.3471731000026921,
+    "candidate_over_1s": 0
+  },
+  "controls": {
+    "cases": 3482,
+    "valid": 3482,
+    "invalid": 0,
+    "scored": 3479,
+    "unscored": 3,
+    "score_delta_vs_current_avg": 0.0014588277546226246,
+    "win_tie_loss": {
+      "win": 145,
+      "tie": 3304,
+      "loss": 30
+    },
+    "runtime_max": 0.7219776999991154,
+    "candidate_over_1s": 0
+  },
+  "stress": {
+    "cases": 23,
+    "valid": 23,
+    "invalid": 0,
+    "score_avg": null,
+    "score_delta_vs_current_avg": null,
+    "relative_value_delta_vs_current_avg": 0.007622314548109487,
+    "win_tie_loss": {
+      "win": 0,
+      "tie": 0,
+      "loss": 0
+    },
+    "runtime_avg": 0.20213648260814016,
+    "runtime_max": 0.6629176999995252,
+    "current_runtime_max": 0.6626049000042258,
+    "candidate_over_1s": 0
+  },
+  "combined_runs": {
+    "cases": 3959,
+    "valid": 3959,
+    "invalid": 0,
+    "candidate_runtime_max": 0.7232939000095939,
+    "candidate_over_1s": 0
+  },
+  "control_losses_outside_e22_gate": 30,
+  "control_losses_total": 30,
+  "result_files": [
+    "e22_target_results_final.json",
+    "e22_control_results.json",
+    "e22_review_control_results.json",
+    "e22_stress_results_final.json"
+  ]
+}

@@ -1426,6 +1426,430 @@ int rolling_main(int N, int K_, int B_) {
 }
 }
 
+namespace e22 {
+
+using ll = long long;
+static constexpr ll INF = (1LL << 60);
+
+struct PlanOption {
+    rolling::Plan plan;
+    int variant = 0;
+    int limit = 0;
+};
+
+struct Placement {
+    int task = -1;
+    int gpu = -1;
+    const PlanOption *option = nullptr;
+    ll begin = INF;
+    ll completion = INF;
+    ll first = INF;
+    bool operator==(const Placement &other) const {
+        return task == other.task && gpu == other.gpu && option == other.option &&
+               begin == other.begin && completion == other.completion && first == other.first;
+    }
+};
+
+struct BeamState {
+    vector<Placement> placed;
+    vector<unsigned char> used;
+    vector<rolling::GPU> gpus;
+    ll sumCompletion = 0;
+    ll makespan = 0;
+    ll maxFirst = 0;
+    ll score = INF;
+};
+
+static chrono::steady_clock::time_point searchDeadline;
+
+static bool searchExpired() {
+    return chrono::steady_clock::now() >= searchDeadline;
+}
+
+static ll exactValue(const vector<rolling::Task> &pending, const vector<rolling::Candidate> &candidates) {
+    ll sumCompletion = 0, makespan = rolling::globalMakespan, maxFirst = rolling::globalMaxFirst;
+    for (size_t i = 0; i < pending.size(); ++i) {
+        const rolling::Candidate &cand = candidates[i];
+        sumCompletion += cand.completion - pending[i].arrival;
+        makespan = max(makespan, cand.completion);
+        maxFirst = max(maxFirst, cand.first);
+    }
+    return sumCompletion + makespan + maxFirst;
+}
+
+static vector<vector<PlanOption>> buildPlanOptions(const vector<rolling::Task> &pending) {
+    vector<vector<PlanOption>> options(pending.size());
+    for (size_t ti = 0; ti < pending.size(); ++ti) {
+        if (searchExpired()) return {};
+        const rolling::Task &task = pending[ti];
+        bool dense = task.n >= 200 || task.m >= 600;
+        static constexpr int smallVariants[] = {0, 1, 2, 3, 4, 5, 6, 7};
+        static constexpr int denseVariants[] = {0, 3, 6};
+        static constexpr int smallTreeVariants[] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9};
+        static constexpr int denseTreeVariants[] = {0, 3, 6, 8, 9};
+        const int *variants = dense ? denseVariants : smallVariants;
+        int variantCount = dense ? 3 : 8;
+        bool usefulTree = task.tree.isTree && task.tree.maxBranchWidth >= 2 &&
+            (int)task.succ[task.tree.root].size() < task.n - 1;
+        if (rolling::e17SmallCaseTreeVariants && usefulTree) {
+            variants = dense ? denseTreeVariants : smallTreeVariants;
+            variantCount = dense ? 5 : 10;
+        }
+        vector<int> limits{1};
+        while (limits.back() * 2 < rolling::B) limits.push_back(limits.back() * 2);
+        if (limits.back() != rolling::B) limits.push_back(rolling::B);
+        set<vector<int>> seen;
+        for (int vi = 0; vi < variantCount; ++vi) {
+            for (int limit : limits) {
+                if (searchExpired()) return {};
+                rolling::Plan plan = rolling::makePlan(task, variants[vi], limit);
+                if (!seen.insert(plan.start).second) continue;
+                options[ti].push_back({std::move(plan), variants[vi], limit});
+            }
+        }
+        sort(options[ti].begin(), options[ti].end(), [](const PlanOption &a, const PlanOption &b) {
+            if (a.plan.duration != b.plan.duration) return a.plan.duration < b.plan.duration;
+            if (a.plan.peak != b.plan.peak) return a.plan.peak < b.plan.peak;
+            if (a.plan.peakConc != b.plan.peakConc) return a.plan.peakConc < b.plan.peakConc;
+            if (a.variant != b.variant) return a.variant < b.variant;
+            return a.limit < b.limit;
+        });
+    }
+    return options;
+}
+
+static void addPlan(rolling::GPU &gpu, const rolling::Plan &plan, ll begin) {
+    for (const auto &[rt, ev] : plan.events) {
+        ll at = begin + rt;
+        rolling::Event &dst = gpu.events[at];
+        dst.pos += ev.pos;
+        dst.neg += ev.neg;
+        dst.conc += ev.conc;
+        gpu.totalDelta += ev.pos - ev.neg;
+        gpu.totalConc += ev.conc;
+        if (dst.empty()) gpu.events.erase(at);
+    }
+    gpu.stateCache.clear();
+    gpu.rebuildIndex();
+}
+
+static ll lowerBound(const vector<rolling::Task> &pending,
+                     const vector<ll> &minDuration,
+                     const BeamState &state, int now) {
+    ll sumCompletion = state.sumCompletion;
+    ll makespan = state.makespan, maxFirst = state.maxFirst;
+    for (size_t i = 0; i < pending.size(); ++i) {
+        if (state.used[i]) continue;
+        ll completion = now + minDuration[i];
+        ll first = (ll)now + 1 - pending[i].arrival;
+        sumCompletion += completion - pending[i].arrival;
+        makespan = max(makespan, completion);
+        maxFirst = max(maxFirst, first);
+    }
+    return sumCompletion + makespan + maxFirst;
+}
+
+struct Choice {
+    Placement placement;
+    ll cost = INF;
+    ll loadPressure = 0;
+    ll memoryPressure = 0;
+};
+
+static bool makeChoices(const vector<rolling::Task> &pending,
+                        const vector<vector<PlanOption>> &options,
+                        BeamState &state, int taskIndex, int now,
+                        vector<Choice> &selected) {
+    const rolling::Task &task = pending[taskIndex];
+    vector<Choice> all;
+    for (size_t oi = 0; oi < options[taskIndex].size(); ++oi) {
+        const PlanOption &option = options[taskIndex][oi];
+        for (int g = 0; g < rolling::K; ++g) {
+            if (searchExpired()) return false;
+            rolling::GPU &gpu = state.gpus[g];
+            if (option.plan.peak > gpu.cap || option.plan.peakConc > rolling::B) continue;
+            ll begin = rolling::earliestProfileFit(gpu, option.plan, (ll)now + 1);
+            if (begin >= INF) continue;
+            Placement placement;
+            placement.task = taskIndex;
+            placement.gpu = g;
+            placement.option = &option;
+            placement.begin = begin;
+            placement.completion = begin + option.plan.duration - 1;
+            placement.first = begin - task.arrival;
+            ll nm = max(state.makespan, placement.completion);
+            ll nf = max(state.maxFirst, placement.first);
+            auto [load, memory] = rolling::placementPressure(gpu, option.plan, begin);
+            all.push_back({placement, (placement.completion - task.arrival) +
+                           (nm - state.makespan) + (nf - state.maxFirst), load, memory});
+        }
+    }
+    sort(all.begin(), all.end(), [](const Choice &a, const Choice &b) {
+        if (a.cost != b.cost) return a.cost < b.cost;
+        if (a.loadPressure != b.loadPressure) return a.loadPressure < b.loadPressure;
+        if (a.memoryPressure != b.memoryPressure) return a.memoryPressure < b.memoryPressure;
+        if (a.placement.completion != b.placement.completion)
+            return a.placement.completion < b.placement.completion;
+        if (a.placement.begin != b.placement.begin) return a.placement.begin < b.placement.begin;
+        if (a.placement.gpu != b.placement.gpu) return a.placement.gpu < b.placement.gpu;
+        return a.placement.option->variant < b.placement.option->variant;
+    });
+    vector<char> used(rolling::K, 0);
+    for (const Choice &choice : all) {
+        int g = choice.placement.gpu;
+        if (used[g]) continue;
+        used[g] = 1;
+        selected.push_back(choice);
+    }
+    int extra = rolling::K <= 4 ? 3 : 2;
+    for (const Choice &choice : all) {
+        if ((int)selected.size() >= rolling::K + extra) break;
+        bool duplicate = false;
+        for (const Choice &kept : selected) {
+            if (kept.placement.gpu == choice.placement.gpu &&
+                kept.placement.option == choice.placement.option) {
+                duplicate = true;
+                break;
+            }
+        }
+        if (!duplicate) selected.push_back(choice);
+    }
+    return true;
+}
+
+static bool beamSearch(const vector<rolling::Task> &pending, int now, int width,
+                       vector<rolling::Candidate> &bestCandidates) {
+    vector<vector<PlanOption>> options = buildPlanOptions(pending);
+    if (options.empty()) return false;
+    vector<ll> minDuration(pending.size(), INF);
+    for (size_t i = 0; i < pending.size(); ++i) {
+        for (const PlanOption &option : options[i]) minDuration[i] = min(minDuration[i], option.plan.duration);
+        if (minDuration[i] >= INF) return false;
+    }
+
+    BeamState root;
+    root.placed.resize(pending.size());
+    root.used.assign(pending.size(), 0);
+    root.gpus = rolling::gpus;
+    root.makespan = rolling::globalMakespan;
+    root.maxFirst = rolling::globalMaxFirst;
+    root.score = lowerBound(pending, minDuration, root, now);
+    vector<BeamState> beam{std::move(root)};
+
+    for (size_t depth = 0; depth < pending.size(); ++depth) {
+        vector<BeamState> children;
+        for (BeamState &parent : beam) {
+            for (size_t ti = 0; ti < pending.size(); ++ti) {
+                if (parent.used[ti]) continue;
+                if (searchExpired()) return false;
+                vector<Choice> choices;
+                if (!makeChoices(pending, options, parent, (int)ti, now, choices)) return false;
+                for (const Choice &choice : choices) {
+                    if (searchExpired()) return false;
+                    BeamState child = parent;
+                    addPlan(child.gpus[choice.placement.gpu], choice.placement.option->plan,
+                            choice.placement.begin);
+                    child.placed[ti] = choice.placement;
+                    child.used[ti] = 1;
+                    child.sumCompletion += choice.placement.completion - pending[ti].arrival;
+                    child.makespan = max(child.makespan, choice.placement.completion);
+                    child.maxFirst = max(child.maxFirst, choice.placement.first);
+                    child.score = lowerBound(pending, minDuration, child, now);
+                    children.push_back(std::move(child));
+                }
+            }
+        }
+        if (children.empty()) return false;
+        sort(children.begin(), children.end(), [](const BeamState &a, const BeamState &b) {
+            if (a.score != b.score) return a.score < b.score;
+            if (a.makespan != b.makespan) return a.makespan < b.makespan;
+            if (a.maxFirst != b.maxFirst) return a.maxFirst < b.maxFirst;
+            if (a.sumCompletion != b.sumCompletion) return a.sumCompletion < b.sumCompletion;
+            return a.used < b.used;
+        });
+        beam.clear();
+        vector<int> perMask(1 << pending.size(), 0);
+        for (const BeamState &child : children) {
+            int mask = 0;
+            for (size_t i = 0; i < child.used.size(); ++i)
+                if (child.used[i]) mask |= 1 << i;
+            if (perMask[mask] >= 2) continue;
+            ++perMask[mask];
+            beam.push_back(child);
+            if ((int)beam.size() >= width) break;
+        }
+        if ((int)beam.size() < width) {
+            for (const BeamState &child : children) {
+                bool present = false;
+                for (const BeamState &kept : beam) {
+                    if (kept.used == child.used && kept.placed == child.placed) { present = true; break; }
+                }
+                if (present) continue;
+                beam.push_back(child);
+                if ((int)beam.size() >= width) break;
+            }
+        }
+    }
+
+    const BeamState *best = nullptr;
+    ll bestValue = INF;
+    for (const BeamState &state : beam) {
+        ll value = state.sumCompletion + state.makespan + state.maxFirst;
+        if (!best || value < bestValue) {
+            best = &state;
+            bestValue = value;
+        }
+    }
+    if (!best) return false;
+    bestCandidates.assign(pending.size(), rolling::Candidate());
+    for (size_t i = 0; i < pending.size(); ++i) {
+        const Placement &p = best->placed[i];
+        if (!p.option) return false;
+        rolling::Candidate cand;
+        cand.ok = true;
+        cand.begin = p.begin;
+        cand.completion = p.completion;
+        cand.first = p.first;
+        cand.gpu = p.gpu;
+        cand.variant = p.option->variant;
+        cand.plan = p.option->plan;
+        ll nm = max(rolling::globalMakespan, p.completion);
+        ll nf = max(rolling::globalMaxFirst, p.first);
+        cand.cost = (p.completion - pending[i].arrival) +
+                    (nm - rolling::globalMakespan) + (nf - rolling::globalMaxFirst);
+        bestCandidates[i] = std::move(cand);
+    }
+    return true;
+}
+
+static int e22Main(int N, int K_, int B_) {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    rolling::K = K_;
+    rolling::B = B_;
+    rolling::e17SmallCaseTreeVariants = N <= 16;
+    const auto started = chrono::steady_clock::now();
+    searchDeadline = started + chrono::milliseconds(700);
+    rolling::e17RollingDeadline = started + chrono::milliseconds(650);
+    rolling::capacities.resize(K_);
+    rolling::gpus.resize(K_);
+    for (int g = 0; g < K_; ++g) {
+        in >> rolling::capacities[g];
+        rolling::gpus[g].cap = rolling::capacities[g];
+    }
+
+    vector<rolling::Task> pending;
+    vector<rolling::Candidate> candidates;
+    vector<rolling::Commit> committed;
+    int arrived = 0;
+    size_t pendingNodes = 0;
+    bool dirty = true;
+    bool fastMode = false;
+    double cpuStart = (double)clock() / CLOCKS_PER_SEC;
+    while (true) {
+        int t = 0, incoming = 0;
+        if (!(in >> t >> incoming)) break;
+        size_t oldPendingCount = pending.size();
+        if (incoming > 0) {
+            for (int j = 0; j < incoming; ++j) {
+                rolling::Task task;
+                in >> task.id >> task.n >> task.m;
+                task.arrival = t;
+                task.dur.resize(task.n);
+                for (int &x : task.dur) in >> x;
+                task.edges.resize(task.m);
+                task.pred.assign(task.n, {}); task.succ.assign(task.n, {});
+                for (rolling::Edge &e : task.edges) {
+                    in >> e.u >> e.v >> e.size; --e.u; --e.v;
+                    task.pred[e.v].push_back(e.u); task.succ[e.u].push_back(e.v);
+                }
+                rolling::computeCriticalPath(task);
+                pendingNodes += task.n;
+                pending.push_back(std::move(task));
+                ++arrived;
+            }
+            if (!fastMode && ((double)clock() / CLOCKS_PER_SEC - cpuStart > 0.50 ||
+                (pendingNodes > 400 && pendingNodes * 2 > pending.size() * 80) || pending.size() > 24)) {
+                fastMode = true;
+                dirty = false;
+            }
+            if (fastMode) {
+                rolling::appendFast(pending, candidates, oldPendingCount, t);
+                dirty = false;
+            } else {
+                rolling::replan(pending, candidates, committed, t, true);
+                dirty = false;
+            }
+        }
+        if (dirty && !fastMode) {
+            rolling::replan(pending, candidates, committed, t, false);
+            dirty = false;
+        }
+
+        if (arrived == N) {
+            if (!fastMode && !pending.empty() && !searchExpired()) {
+                // Keep the online prefix and greedy result; refine only with
+                // tasks that have actually arrived.
+                vector<rolling::Candidate> greedy = candidates;
+                ll greedyValue = exactValue(pending, greedy);
+                rolling::rebuildCalendars(committed);
+                int totalKernels = 0;
+                for (const rolling::Task &task : pending) totalKernels += task.n;
+                int width = totalKernels > 600 ? 4 : (totalKernels > 300 ? 8 : 16);
+                vector<rolling::Candidate> refined;
+                if (beamSearch(pending, t, width, refined)) {
+                    if (exactValue(pending, refined) <= greedyValue) candidates = std::move(refined);
+                }
+            }
+            vector<array<int, 4>> decisions;
+            for (size_t i = 0; i < pending.size(); ++i) {
+                const rolling::Task &task = pending[i];
+                const rolling::Candidate &cand = candidates[i];
+                for (int v = 0; v < task.n; ++v) {
+                    decisions.push_back({task.id, v + 1, (int)(cand.begin + cand.plan.start[v]), cand.gpu + 1});
+                }
+            }
+            cout << decisions.size() << '\n';
+            for (auto &d : decisions) cout << d[0] << ' ' << d[1] << ' ' << d[2] << ' ' << d[3] << '\n';
+            cout.flush();
+            break;
+        }
+
+        vector<array<int, 4>> decisions;
+        size_t kept = 0;
+        for (size_t i = 0; i < pending.size(); ++i) {
+            if (candidates[i].begin <= t + 1) {
+                const rolling::Task &task = pending[i];
+                const rolling::Candidate &cand = candidates[i];
+                for (int v = 0; v < task.n; ++v)
+                    decisions.push_back({task.id, v + 1, (int)(cand.begin + cand.plan.start[v]), cand.gpu + 1});
+                committed.push_back({task.id, task.n, cand});
+                pendingNodes -= task.n;
+                rolling::globalMakespan = max(rolling::globalMakespan, cand.completion);
+                rolling::globalMaxFirst = max(rolling::globalMaxFirst, cand.first);
+                if (!fastMode && pendingNodes <= 160 && pending.size() <= 12) dirty = true;
+            } else {
+                if (kept != i) {
+                    pending[kept] = std::move(pending[i]);
+                    candidates[kept] = std::move(candidates[i]);
+                }
+                ++kept;
+            }
+        }
+        if (kept != pending.size()) {
+            pending.resize(kept);
+            candidates.resize(kept);
+        }
+        cout << decisions.size() << '\n';
+        for (auto &d : decisions) cout << d[0] << ' ' << d[1] << ' ' << d[2] << ' ' << d[3] << '\n';
+        cout.flush();
+        if (arrived == N && pending.empty()) break;
+    }
+    return 0;
+}
+
+}
+
 
 namespace offline {
 
@@ -2252,6 +2676,10 @@ int main() {
     if (allAtOnce) {
         return offline::offline_main(N, K, B);
     }
+
+    // E22: joint task-order/GPU/plan beam for small online multi-GPU cases.
+    if (N <= 12 && K >= 2 && K <= 6 && B >= 1 && B <= 4)
+        return e22::e22Main(N, K, B);
 
     // The existing small-N rolling planner is the portfolio fallback where
     // lookahead across concurrency limits beats kernel-level online dispatch.
