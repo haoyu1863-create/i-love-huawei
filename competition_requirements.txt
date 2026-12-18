@@ -1,0 +1,255 @@
+===== PAGE 1 =====
+Large Scale Inference Request Kernel Graph Online 
+Scheduling
+Background
+In deep learning compilers and inference engines, incoming inference requests are typically 
+expressed as computation graphs (DAGs), where nodes represent operators (kernels) and 
+edges represent tensor data dependencies. Multiple computational requests arrive online and 
+must be scheduled onto a limited number of GPUs for execution, while carefully managing 
+GPU memory – allocating and deallocating tensors in a timely manner to avoid out-of-
+memory (OOM) errors. An effective scheduling strategy can significantly reduce latency and 
+improve throughput.
+Problem Description
+This is an interactive problem in which the system advances in discrete time steps.
+Resources and constraints
+• There are 𝐾 GPUs, with memory capacities 𝑀1≥𝑀2≥…≥𝑀𝐾.
+• On each GPU, the number of concurrently executing kernels cannot exceed 𝐵 (simulating 
+streaming multiprocessor concurrency limits).
+• Each kernel, once started, is non-interruptable and must run continuously for its specified 
+number of time steps until completion.
+Tasks and kernel graphs
+There are 𝑁 computational tasks in total (e.g., 𝑁 inference requests). Task 𝑖 arrives at time 
+step 𝐴𝑖 and carries its internal computation graph. The graph consists of several kernels 
+that correspond to the nodes of the graph, and directed data edges that represent tensors. To 
+simplify, without loss of generality, each task is assumed to be a directed acyclic graph and to 
+have exactly one input kernel - that is, a kernel with no incoming tensors (edges). There can 
+be multiple output kernels (with no outgoing edges). The key properties are:
+• Each kernel 𝑣 has an execution duration (number of time steps) denoted by 𝜏(𝑣).
+• An edge set, where each edge (input or output) carries a tensor size (in memory units).
+Data dependency semantics: before a kernel begins execution, all its input tensors must reside 
+in the GPU memory of the same GPU. During execution, the kernel produces output tensors, 
+requiring additional memory buffer. After execution completes, input tensors are immediately 
+released.
+Memory model
+Consider a kernel 𝑣, with total memory size of input tensors 𝑚𝑖𝑛 and output tensors 𝑇1,...,𝑇𝑘 
+of sizes 𝑠1,...,𝑠𝑘. Each output tensor is assigned to exactly one edge in the computation 
+graph. Output tensor 𝑇𝑗 is considered live from the moment 𝑣 finishes its computation until 
+the moment its consumer (kernel which takes 𝑇𝑗 as input) starts its computation. Let 𝑡0 be 
+the time step when kernel 𝑣 starts. During computation, 𝑣 requires space for its inputs and a 
+temporary buffer for its outputs. Thus, memory taken by 𝑣 for 𝑡0≤𝑡<𝑡0+𝜏(𝑣) is given by
+Page 3 of 8
+
+===== PAGE 2 =====
+𝑚𝑣(𝑡)=𝑚𝑖𝑛+∑
+𝑘
+𝑖=1
+𝑠𝑖. (1)
+After 𝑣 finishes computing, it requires only space for its live tensors. Thus for 𝑡≥𝑡0+𝜏(𝑣) 
+we have
+𝑚𝑣(𝑡)= ∑
+𝑖:𝑇𝑖islive
+𝑠𝑖. (2)
+Assume that tensor 𝑇𝑗 was produced on GPU-A. If the consumer kernel of tensor 𝑇𝑗 is run 
+GPU-A, we don't need to copy 𝑇𝑗 and we can reuse the memory of 𝑇𝑗. Otherwise, if the 
+consumer kernel of tensor 𝑇𝑗 is run on a different GPU-B, we need to allocate 𝑇𝑗 on GPU-
+B and later deallocate 𝑇𝑗 from GPU-A. This allocation and deallocation happens on the same 
+time step when the consumer kernel of 𝑇𝑗 starts.
+We assume that all allocations, deallocations and data transfers are instant. We also assume 
+that within one time step all allocations happen before all deallocations.
+Data dependencies and constraints
+• Data Dependency: No kernel may start before all its predecessor kernels have completed 
+execution. If a producer kernel runs on GPU-A and a consumer kernel runs on GPU-B, data 
+transfer time is ignored in this problem, but the dependent tensor must be present on the 
+consumer's GPU when the consumer kernel starts.
+• GPU Memory Constraint: At any time step 𝑡 and for any GPU-𝑘, the total GPU memory 
+usage defined above must not exceed 𝑀𝑘.
+• Concurrency Constraint: The number of kernels executing simultaneously on the same GPU 
+must not exceed 𝐵.
+Objective function
+Let 𝑆(𝑣) denote the start time of kernel 𝑣. Also, let 𝑉𝑖 be the set all of kernels task 𝑖 consists 
+of. The completion time of task 𝑖 is defined as:
+𝐶𝑖=max
+𝑣∈𝑉𝑖
+{𝑆(𝑣)+𝜏(𝑣)−1}. (3)
+The waiting latency of task 𝑖 is:
+𝐷𝑖=𝐶𝑖−𝐴𝑖. (4)
+The first kernel launch latency of task 𝑖 is:
+𝐹𝑖=min
+𝑣∈𝑉𝑖
+{𝑆(𝑣)−𝐴𝑖}. (5)
+The comprehensive cost to be minimized is:
+𝑉=∑
+𝑁
+𝑖=1
+𝐷𝑖+max
+𝑖
+𝐶𝑖+max
+𝑖
+𝐹𝑖. (6)
+Page 4 of 8
+
+===== PAGE 3 =====
+These three terms correspond to: total latency, throughput (makespan), and preventing task 
+starvation, respectively.
+Input / Output Format
+Input
+The first line contains three positive integers 𝑁,𝐾,𝐵 which represent the total number of 
+tasks, the number of GPUs, and the maximum concurrent request count per GPU, respectively. 
+The second line includes 𝐾 positive integers 𝑀1,𝑀2,…,𝑀𝐾, where 𝑀𝑖 is the memory 
+capacity of 𝑖-th GPU.
+Interaction
+The interaction proceeds in discrete time steps, starting from time step 0 and ending at time
+𝑡𝑚𝑎𝑥=max
+𝑖
+𝐴𝑖+∑
+𝑁
+𝑖=1
+∑
+𝑣∈𝑉𝑖
+𝜏(𝑣). (7)
+At each time step, your program must read from standard input the current time step 𝑡 and 
+the number of requests 𝑁𝑖𝑛
+𝑡  that arrive at this time step, separated by a single space.
+Following that, there are 𝑁𝑖𝑛
+𝑡  task descriptions, each in the following format:
+• The first line contains three positive integers 𝑖𝑑, 𝑛𝑖𝑑 and 𝑒𝑖𝑑 which respectively represent the 
+task id, the number of nodes (kernels) and the number of edges (tensors) in the computation 
+graph. We have 𝐴𝑖𝑑=𝑡.
+• The second line contains 𝑛𝑖𝑑 positive integers 𝜏(𝑣1),𝜏(𝑣2),…,𝜏(𝑣𝑛𝑖𝑑
+), where 𝜏(𝑣𝑖) is the 
+execution duration of kernel 𝑖.
+• The next 𝑒𝑖𝑑 lines each contain three integers 1≤𝑢<𝑣≤𝑛𝑖𝑑 and 𝑠𝑢,𝑣, which represent an 
+edge (𝑢,𝑣) corresponding to a tensor of size 𝑠𝑢,𝑣 that is produced by kernel 𝑢 and consumed 
+by kernel 𝑣.
+After finishing reading the input, your program must output its scheduling decision for time 
+step 𝑡+1. The output format is as follows:
+• The first line contains one integer 𝑁𝑜𝑢𝑡
+𝑡 . Each of the following 𝑁𝑜𝑢𝑡
+𝑡  lines describes one 
+kernel launch scheduling decision.
+• The 𝑗-th line of scheduling decision contains four integers 𝑖𝑑, 𝑣, 𝑆𝑖𝑑,𝑣 and 𝑘𝑖𝑑,𝑣 indicating 
+that kernel 𝑣 from task with index 𝑖𝑑 will be started at time 𝑆𝑖𝑑,𝑣 on GPU 𝑘𝑖𝑑,𝑣.
+After outputting the scheduling decision for one time step, you must print a newline character 
+and flush the output buffer. In C++, use fflush(stdout) or cout.flush(); in Java, use 
+System.out.flush(); in Python, use stdout.flush().
+The interaction ends when the total number of scheduling entries reaches ∑𝑁
+𝑖𝑑=1𝑛𝑖𝑑, or when 
+the time step exceeds 𝑡𝑚𝑎𝑥.
+Constraints
+•𝑁≤2000, 𝐾≤64, 𝐵≤128,
+• memory limit of a GPU: 𝑀𝑖≤2⋅106,
+Page 5 of 8
+
+===== PAGE 4 =====
+•1≤𝑖𝑑≤𝑁 and they appear in the input in ascending order,
+• number of vertices: 𝑛𝑖𝑑≤500, ∑𝑁
+𝑖𝑑=1𝑛𝑖𝑑≤32000,
+• number of edges: 𝑒𝑖𝑑≤1000,
+• task arrival time: 𝐴𝑖𝑑≤5⋅105,
+• kernel execution duration: 𝜏(𝑣𝑖)≤10000,
+• tensor size: 𝑠𝑢,𝑣≤10000,
+•𝑡𝑚𝑎𝑥≤4⋅106.
+Scheduling constraints
+• The schedule must satisfy 𝑡<𝑆𝑖𝑑,𝑣≤𝑡𝑚𝑎𝑥. In other words, a request that has already 
+arrived must be assigned to a time step strictly after the current time step; it cannot be 
+assigned to the current time step or any earlier time step.
+• The schedule must satisfy 1≤𝑖𝑑≤𝑁, 1≤𝑣≤𝑛𝑖𝑑, 1≤𝑘𝑖𝑑,𝑣≤𝐾 and no kernel should 
+be scheduled more than once.
+• For every directed edge (𝑢,𝑣) of the task 𝑖𝑑, the execution of kernel 𝑢 must be finished 
+before the execution of kernel 𝑣 starts, i.e. 𝑆𝑖𝑑,𝑢+𝜏(𝑢)≤𝑆𝑖𝑑,𝑣.
+• At every time step and on every GPU, the total memory usage must not exceed the GPU's 
+memory capacity and the number of kernels running on a single GPU must not exceed 𝐵.
+• By the end of time step 𝑡𝑚𝑎𝑥 all kernels must be scheduled and your solution should finish 
+its execution.
+Testing and Scoring
+We ensure that it is possible to schedule and execute each task, the sum of sizes of all 
+tensors in any given task is at most 𝑀1.
+Baseline algorithm
+Each GPU has a kernel queue and reserved memory 𝑟𝑘≤𝑀𝑘. At the beginning the queues 
+are empty and 𝑟𝑘=0 for all 𝑘.
+Let 𝑠𝑡𝑜𝑡𝑎𝑙
+𝑖𝑑  be the sum of all tensor sizes in task 𝑖𝑑. Let 𝑄𝑡 be the set of all tasks that arrived 
+but have not been started by time 𝑡. We sort them non-decreasingly by 𝑠𝑡𝑜𝑡𝑎𝑙
+𝑖𝑑  and break ties 
+by order of 𝑖𝑑's (also non-decreasingly). We go through tasks in that order. For each task we 
+find the GPU with largest index where 𝑀𝑘−𝑟𝑘≥𝑠𝑡𝑜𝑡𝑎𝑙
+𝑖𝑑  and reserve 𝑠𝑡𝑜𝑡𝑎𝑙
+𝑖𝑑  memory on it for 
+task 𝑖𝑑. If there is no such GPU, we move on.
+After memory reservation has been completed, we iterate through the GPUs. For each GPU 
+we decrease reserved memory by total size of input tensors of the kernels that have stopped 
+running at time step 𝑡. Whenever all of the inputs of given kernel have been computed, we 
+insert it into the kernel queue on assigned GPU for this task. Finally, we launch as many 
+kernels from the queue as parallelism limit permits. They start at time step 𝑡+1.
+Scoring
+This is an optimization problem and uses relative scoring.
+If the submitted answer does not satisfy the constraints, you will receive 0 points on that 
+test case.
+Page 6 of 8
+
+===== PAGE 5 =====
+For each test case, the judging system runs a baseline algorithm to compute a reference 
+objective value 𝑉𝑏𝑎𝑠𝑒. Let 𝑉𝑎𝑛𝑠 denote the value achieved by your solution. Your score for this 
+test case is then given by:
+𝑠𝑐𝑜𝑟𝑒=max(𝑉𝑏𝑎𝑠𝑒−𝑉𝑎𝑛𝑠
+𝑉𝑏𝑎𝑠𝑒
++1,0). (8)
+The value of a solution is defined as:
+𝑉=∑
+𝑁
+𝑖=1
+𝐷𝑖+max
+𝑖
+𝐶𝑖+max
+𝑖
+𝐹𝑖. (9)
+Your final total score is the sum of your scores over all test cases.
+Example
+Read Write
+2 1 2
+5 
+0 1
+1 3 3
+1 1 2 
+1 2 1
+1 3 1
+2 3 1
+1
+1 1 1 1
+1 1
+2 2 1
+2 1 
+1 2 3
+1
+1 2 2 1
+2 0
+3
+1 3 3 1
+2 1 3 1
+2 2 5 1
+The following diagram shows the base information of the kernels and tensors:
+Page 7 of 8
+
+===== PAGE 6 =====
+𝐴1:1
+𝐴2:1
+𝐴3:2
+𝐵1:2
+𝐵2:1
+1
+1
+1
+3
+The following steps show the detailed information regarding the kernel scheduling and the 
+allocation/deallocation of tensors:
+• At time step 1: kernel 𝐴1 is running, tensors 𝐴1𝐴2, 𝐴1𝐴3 are allocated in the memory.
+• At time step 2:  kernel 𝐴2 is running, tensors 𝐴1𝐴2, 𝐴1𝐴3, 𝐴2𝐴3 are allocated in the 
+memory.
+• At time step 3 and 4: kernels 𝐴3, 𝐵1 are running, tensors 𝐴1𝐴3, 𝐴2𝐴3, 𝐵1𝐵2 are allocated 
+in the memory.
+• At time step 5: kernel 𝐵2 is running, tensor 𝐵1𝐵2 are allocated in the memory.
+Subtasks
+There exist distinct test groups that satisfy one of the following constraints.
+• All requests are given at time step 𝑡=0.
+• All task graphs are trees.
+Page 8 of 8
