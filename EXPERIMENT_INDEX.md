@@ -31,7 +31,7 @@
 | E24 | 小规模多 GPU 精确搜索 | `E24_solution.cpp`, `E24_small_bench.json` | 无稳定收益，暂不合入 |
 | E25 | 单 GPU 调度权重调优 | `e25_solution.cpp`, `e25_report.md` | 大型探针回退，暂不合入 |
 | E26 | 小规模多 GPU 束搜索调优 | `e26_*`, `E26_report.md` | 收益过小且有负例，暂不合入 |
-| E28 | 中规模在线策略选择 | `e28_selector.cpp`, `E28_1_solution.cpp`, `e28_report.md` | 已融合，目标集平均 +0.0600 |
+| E29 | 扩展中规模策略选择数据集 | `e29_*` | 进行中 |
 
 ## 命名规则
 
