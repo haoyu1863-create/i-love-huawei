@@ -1,0 +1,11 @@
+--- E23_1_solution.cpp
++++ e25_solution.cpp
+@@ -478,7 +478,7 @@
+ #define E21_READY_AGE_WEIGHT 0
+ #endif
+ #ifndef E21_FIRST_BONUS
+-#define E21_FIRST_BONUS 2048
++#define E21_FIRST_BONUS 16384
+ #endif
+ #ifndef E21_RELEASE_WEIGHT
+ #define E21_RELEASE_WEIGHT 4

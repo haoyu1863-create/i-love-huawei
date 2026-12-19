@@ -1,0 +1,147 @@
+{
+  "baseline": "E23_1_solution.cpp / Solution.cpp (byte-identical)",
+  "best_weights": {
+    "E21_AGING_WEIGHT": 1,
+    "E21_READY_AGE_WEIGHT": 0,
+    "E21_FIRST_BONUS": 16384,
+    "E21_RELEASE_WEIGHT": 4
+  },
+  "source_change": [
+    "-#define E21_FIRST_BONUS 2048",
+    "+#define E21_FIRST_BONUS 16384"
+  ],
+  "search": {
+    "compiled_variants": 96,
+    "stage_counts": {
+      "baseline": 1,
+      "coordinate": 22,
+      "top2_grid": 14,
+      "random": 48,
+      "local": 11
+    },
+    "eligible_variants": 12,
+    "invalid_schedules": 0,
+    "runs_over_1s": 0,
+    "worst_runtime_seconds": 0.20052640000358224,
+    "active_target_score_delta": 0.0007266196578771004
+  },
+  "validation": {
+    "reported_rows": 3886,
+    "unique_cases": 3500,
+    "valid_rows": 3886,
+    "invalid_rows": 0,
+    "categories": {
+      "target": {
+        "cases": 386,
+        "valid": 386,
+        "invalid": 0,
+        "score_avg": 1.067680165999495,
+        "score_delta_vs_current_avg": 0.0004574315462801435,
+        "relative_value_delta_vs_current_avg": 0.0003891546016076715,
+        "win_tie_loss": {
+          "win": 80,
+          "tie": 191,
+          "loss": 115
+        },
+        "runtime_avg": 0.03830003911899095,
+        "runtime_max": 0.6642346000007819,
+        "current_runtime_max": 0.6648385000007693,
+        "candidate_over_1s": 0
+      },
+      "control": {
+        "cases": 3482,
+        "valid": 3482,
+        "invalid": 0,
+        "score_avg": 1.2766782628707498,
+        "score_delta_vs_current_avg": -7.396774406454616e-06,
+        "relative_value_delta_vs_current_avg": -5.864803814508458e-05,
+        "win_tie_loss": {
+          "win": 100,
+          "tie": 3235,
+          "loss": 144
+        },
+        "runtime_avg": 0.18102743452023481,
+        "runtime_max": 0.719908300001407,
+        "current_runtime_max": 0.7212560000043595,
+        "candidate_over_1s": 0
+      },
+      "large": {
+        "cases": 16,
+        "valid": 16,
+        "invalid": 0,
+        "score_avg": 1.523498387436227,
+        "score_delta_vs_current_avg": -0.002890727872365509,
+        "relative_value_delta_vs_current_avg": -0.006164122303116896,
+        "win_tie_loss": {
+          "win": 1,
+          "tie": 0,
+          "loss": 15
+        },
+        "runtime_avg": 0.0199111499969149,
+        "runtime_max": 0.024935099994763732,
+        "current_runtime_max": 0.028534899989608675,
+        "candidate_over_1s": 0
+      },
+      "stress": {
+        "cases": 2,
+        "valid": 2,
+        "invalid": 0,
+        "score_avg": null,
+        "score_delta_vs_current_avg": null,
+        "relative_value_delta_vs_current_avg": -0.0040976649261119475,
+        "win_tie_loss": {
+          "win": 0,
+          "tie": 0,
+          "loss": 0
+        },
+        "runtime_avg": 0.715193249998265,
+        "runtime_max": 0.7481739999930141,
+        "current_runtime_max": 0.6736501999985194,
+        "candidate_over_1s": 0
+      }
+    },
+    "candidate_runtime_max_seconds": 0.7481739999930141,
+    "candidate_runs_over_1s": 0,
+    "worst_runtime_row": {
+      "group": "stress/k1_stress_b8_n2000",
+      "index": 0,
+      "tasks": 2000,
+      "gpus": 1,
+      "concurrency": 8,
+      "kernels": 32000,
+      "candidate_seconds": 0.7481739999930141,
+      "current_seconds": 0.5565696999983629
+    },
+    "control_score_delta": -7.396774406454616e-06,
+    "worst_control_suite": "control/review_20261218_mixed_online_full",
+    "worst_control_suite_delta": -0.00027739730421979126,
+    "gates": {
+      "all_valid": true,
+      "no_run_over_1s": true,
+      "target_improved": true,
+      "control_no_meaningful_regression": true,
+      "no_control_suite_meaningful_regression": true,
+      "protected_files_unchanged": true
+    },
+    "all_gates_passed": true
+  },
+  "independent_recheck": {
+    "active_unique_cases": 243,
+    "baseline_value_mismatches": 0,
+    "candidate_value_mismatches": 0,
+    "baseline_runtime_max_seconds": 0.018898900001659058,
+    "candidate_runtime_max_seconds": 0.022818900004494935
+  },
+  "protected_files_unchanged": true,
+  "source_sha256": "a167853f8e74f8aec93963be531fb98cd760ed79210aac0c012580e9bc10c8d8",
+  "exe_sha256": "8b0f2a3cfbb3ff98bb6694bafbf8747463244bd970cd806ff11a2cb4b8dbdb03",
+  "compile_command": [
+    "D:\\huawei\\w64devkit\\w64devkit\\bin\\g++.exe",
+    "-std=c++17",
+    "-O2",
+    "-static",
+    "D:\\huawei\\e25_solution.cpp",
+    "-o",
+    "D:\\huawei\\e25_solution.exe"
+  ]
+}

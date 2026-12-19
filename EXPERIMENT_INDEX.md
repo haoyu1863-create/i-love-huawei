@@ -29,7 +29,8 @@
 | E22 | 小规模多 GPU 在线束搜索 | `e22_solution.cpp`, `E22_1_solution.cpp`, `e22_report.md` | 已融合，目标集平均 +0.0115 |
 | E23 | 小规模单 GPU 精确束搜索 | `e23_solution.cpp`, `E23_1_solution.cpp`, `e23_report.md` | 已融合，目标集平均 +0.0130 |
 | E24 | 小规模多 GPU 精确搜索 | `E24_solution.cpp`, `E24_small_bench.json` | 无稳定收益，暂不合入 |
-| E25 | 单 GPU 调度权重调优 | `e25_*` | 进行中 |
+| E25 | 单 GPU 调度权重调优 | `e25_solution.cpp`, `e25_report.md` | 大型探针回退，暂不合入 |
+| E26 | 小规模多 GPU 束搜索调优 | `e26_*` | 进行中 |
 
 ## 命名规则
 
