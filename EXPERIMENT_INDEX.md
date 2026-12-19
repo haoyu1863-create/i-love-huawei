@@ -28,10 +28,12 @@
 | E21 | 单 GPU 在线专项调度 | `e21_solution.cpp`, `E21_1_solution.cpp`, `e21_report.md` | 已融合，K=1 目标集平均 +0.0320 |
 | E22 | 小规模多 GPU 在线束搜索 | `e22_solution.cpp`, `E22_1_solution.cpp`, `e22_report.md` | 已融合，目标集平均 +0.0115 |
 | E23 | 小规模单 GPU 精确束搜索 | `e23_solution.cpp`, `E23_1_solution.cpp`, `e23_report.md` | 已融合，目标集平均 +0.0130 |
+| E24 | 小规模多 GPU 精确搜索 | `E24_solution.cpp`, `E24_small_bench.json` | 无稳定收益，暂不合入 |
+| E25 | 单 GPU 调度权重调优 | `e25_*` | 进行中 |
 
 ## 命名规则
 
-- 后续新实验从 `E16` 开始连续编号。
-- 每个实验使用独立前缀，例如 `E16_*`。
+- 后续新实验从 `E26` 开始连续编号。
+- 每个实验使用独立前缀，例如 `E26_*`。
 - 结果文件追加新编号，不使用 `final`、`latest` 等覆盖性名称。
 - 正式交付文件 `Solution.cpp` 仅在对应实验通过回归后更新，并保留此前版本备份。
