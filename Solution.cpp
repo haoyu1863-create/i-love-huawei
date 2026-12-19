@@ -15,6 +15,12 @@ using namespace std;
 #define E15_SORT_MODE 3
 #endif
 
+// E28: 0=current dispatch, 1=forced rolling, 2=forced adaptive,
+// 3=first-batch legal-prefix selector. Forced modes are diagnostic only.
+#ifndef E28_FORCE_MODE
+#define E28_FORCE_MODE 3
+#endif
+
 
 struct TokenInput {
     vector<string> prefix;
@@ -3163,6 +3169,177 @@ int offline_main(int N, int K_, int B_) {
 }
 }
 
+// E28 uses only the initial online arrival batch. No later task, arrival, or
+// schedule outcome is visible to the selector.
+enum E28Feature {
+    E28_LOG_N, E28_K, E28_LOG_B, E28_LOG_MAX_CAP, E28_LOG_MIN_CAP,
+    E28_LOG_CAP_RATIO, E28_CAP_CV, E28_LOG_SUM_CAP, E28_LOG_BATCH_COUNT,
+    E28_LOG_BATCH_NODES, E28_LOG_BATCH_EDGES, E28_LOG_BATCH_DUR,
+    E28_LOG_BATCH_TENSOR, E28_AVG_NODES, E28_MAX_NODES, E28_AVG_EDGES,
+    E28_MAX_EDGES, E28_AVG_DUR, E28_MAX_DUR, E28_AVG_TENSOR,
+    E28_MAX_TENSOR, E28_AVG_CRIT, E28_MAX_CRIT, E28_AVG_EST_REMAIN,
+    E28_MAX_EST_REMAIN, E28_AVG_ROOTS, E28_MAX_ROOTS, E28_AVG_SINKS,
+    E28_MAX_SINKS, E28_AVG_PARALLEL, E28_MAX_PARALLEL,
+    E28_BATCH_TENSOR_OVER_MAX_CAP, E28_LOG_BATCH_FRACTION,
+    E28_AVG_TENSOR_PER_NODE, E28_MAX_TENSOR_PER_NODE, E28_AVG_DENSITY,
+    E28_MAX_DENSITY, E28_BATCH_TENSOR_OVER_SUM_CAP,
+    E28_MAX_TENSOR_OVER_MAX_CAP, E28_AVG_TENSOR_OVER_MAX_CAP,
+    E28_AVG_NODE_DUR, E28_MAX_NODE_DUR, E28_FEATURE_COUNT
+};
+
+struct E28Features {
+    array<double, E28_FEATURE_COUNT> x{};
+};
+
+struct E28TaskInfo {
+    int n = 0, m = 0, roots = 0, sinks = 0;
+    long long sumDur = 0, totalTensor = 0, criticalPath = 0;
+    long long estimatedRemaining = 0, maxDur = 0;
+    double parallelism = 0.0, density = 0.0, tensorPerNode = 0.0;
+};
+
+static E28TaskInfo e28AnalyzeTask(int n, const vector<int> &dur,
+                                  const vector<adaptive::Edge> &edges, int B) {
+    E28TaskInfo info;
+    info.n = n;
+    info.m = (int)edges.size();
+    vector<vector<int>> succ(n);
+    vector<int> indeg(n, 0), outdeg(n, 0), order;
+    order.reserve(n);
+    for (int d : dur) {
+        info.sumDur += d;
+        info.maxDur = max(info.maxDur, (long long)d);
+    }
+    for (const auto &e : edges) {
+        succ[e.u].push_back(e.v);
+        ++indeg[e.v];
+        ++outdeg[e.u];
+        info.totalTensor += e.size;
+    }
+    queue<int> q;
+    for (int v = 0; v < n; ++v) {
+        if (indeg[v] == 0) { ++info.roots; q.push(v); }
+        if (outdeg[v] == 0) ++info.sinks;
+    }
+    while (!q.empty()) {
+        int v = q.front(); q.pop();
+        order.push_back(v);
+        for (int w : succ[v]) if (--indeg[w] == 0) q.push(w);
+    }
+    vector<int> crit(n, 0);
+    if ((int)order.size() == n) {
+        for (auto it = order.rbegin(); it != order.rend(); ++it) {
+            int v = *it;
+            crit[v] = dur[v];
+            for (int w : succ[v]) crit[v] = max(crit[v], dur[v] + crit[w]);
+            info.criticalPath = max(info.criticalPath, (long long)crit[v]);
+        }
+    } else {
+        info.criticalPath = info.sumDur;
+    }
+    info.estimatedRemaining = max(info.criticalPath,
+                                  (info.sumDur + B - 1) / B);
+    info.parallelism = (double)info.sumDur / max(1LL, info.criticalPath);
+    info.density = (double)info.m / max(1, n - 1);
+    info.tensorPerNode = (double)info.totalTensor / max(1, n);
+    return info;
+}
+
+static E28Features e28MakeFeatures(int N, int K, int B,
+                                   const vector<long long> &caps, int incoming,
+                                   const vector<E28TaskInfo> &batch) {
+    E28Features f;
+    long long minCap = *min_element(caps.begin(), caps.end());
+    long long maxCap = *max_element(caps.begin(), caps.end());
+    long long sumCap = accumulate(caps.begin(), caps.end(), 0LL);
+    double meanCap = (double)sumCap / K, variance = 0;
+    for (long long c : caps) variance += (c - meanCap) * (c - meanCap);
+    long long nodes = 0, edges = 0, dur = 0, tensor = 0;
+    double crit = 0, est = 0, roots = 0, sinks = 0, parallel = 0;
+    double density = 0, tensorPerNode = 0, nodeDur = 0;
+    int maxNodes = 0, maxEdges = 0;
+    long long maxDur = 0, maxTensor = 0, maxCrit = 0, maxEst = 0;
+    int maxRoots = 0, maxSinks = 0;
+    double maxParallel = 0, maxDensity = 0, maxTensorPerNode = 0, maxNodeDur = 0;
+    for (const auto &t : batch) {
+        nodes += t.n; edges += t.m; dur += t.sumDur; tensor += t.totalTensor;
+        crit += t.criticalPath; est += t.estimatedRemaining;
+        roots += t.roots; sinks += t.sinks; parallel += t.parallelism;
+        density += t.density; tensorPerNode += t.tensorPerNode;
+        nodeDur += (double)t.sumDur / max(1, t.n);
+        maxNodes = max(maxNodes, t.n); maxEdges = max(maxEdges, t.m);
+        maxDur = max(maxDur, t.sumDur); maxTensor = max(maxTensor, t.totalTensor);
+        maxCrit = max(maxCrit, t.criticalPath); maxEst = max(maxEst, t.estimatedRemaining);
+        maxRoots = max(maxRoots, t.roots); maxSinks = max(maxSinks, t.sinks);
+        maxParallel = max(maxParallel, t.parallelism);
+        maxDensity = max(maxDensity, t.density);
+        maxTensorPerNode = max(maxTensorPerNode, t.tensorPerNode);
+        maxNodeDur = max(maxNodeDur, (double)t.sumDur / max(1, t.n));
+    }
+    double count = max(1, incoming);
+    f.x[E28_LOG_N] = log2((double)N + 1);
+    f.x[E28_K] = K;
+    f.x[E28_LOG_B] = log2((double)B + 1);
+    f.x[E28_LOG_MAX_CAP] = log2((double)maxCap + 1);
+    f.x[E28_LOG_MIN_CAP] = log2((double)minCap + 1);
+    f.x[E28_LOG_CAP_RATIO] = log2((double)maxCap / max(1LL, minCap) + 1);
+    f.x[E28_CAP_CV] = sqrt(variance / K) / max(1.0, meanCap);
+    f.x[E28_LOG_SUM_CAP] = log2((double)sumCap + 1);
+    f.x[E28_LOG_BATCH_COUNT] = log2((double)incoming + 1);
+    f.x[E28_LOG_BATCH_NODES] = log2((double)nodes + 1);
+    f.x[E28_LOG_BATCH_EDGES] = log2((double)edges + 1);
+    f.x[E28_LOG_BATCH_DUR] = log2((double)dur + 1);
+    f.x[E28_LOG_BATCH_TENSOR] = log2((double)tensor + 1);
+    f.x[E28_AVG_NODES] = nodes / count; f.x[E28_MAX_NODES] = maxNodes;
+    f.x[E28_AVG_EDGES] = edges / count; f.x[E28_MAX_EDGES] = maxEdges;
+    f.x[E28_AVG_DUR] = (double)dur / count; f.x[E28_MAX_DUR] = maxDur;
+    f.x[E28_AVG_TENSOR] = (double)tensor / count; f.x[E28_MAX_TENSOR] = maxTensor;
+    f.x[E28_AVG_CRIT] = crit / count; f.x[E28_MAX_CRIT] = maxCrit;
+    f.x[E28_AVG_EST_REMAIN] = est / count; f.x[E28_MAX_EST_REMAIN] = maxEst;
+    f.x[E28_AVG_ROOTS] = roots / count; f.x[E28_MAX_ROOTS] = maxRoots;
+    f.x[E28_AVG_SINKS] = sinks / count; f.x[E28_MAX_SINKS] = maxSinks;
+    f.x[E28_AVG_PARALLEL] = parallel / count; f.x[E28_MAX_PARALLEL] = maxParallel;
+    f.x[E28_BATCH_TENSOR_OVER_MAX_CAP] = (double)tensor / max(1LL, maxCap);
+    f.x[E28_LOG_BATCH_FRACTION] = log2(((double)incoming + 1) / (N + 1));
+    f.x[E28_AVG_TENSOR_PER_NODE] = tensorPerNode / count;
+    f.x[E28_MAX_TENSOR_PER_NODE] = maxTensorPerNode;
+    f.x[E28_AVG_DENSITY] = density / count; f.x[E28_MAX_DENSITY] = maxDensity;
+    f.x[E28_BATCH_TENSOR_OVER_SUM_CAP] = (double)tensor / max(1LL, sumCap);
+    f.x[E28_MAX_TENSOR_OVER_MAX_CAP] = (double)maxTensor / max(1LL, maxCap);
+    f.x[E28_AVG_TENSOR_OVER_MAX_CAP] = (double)tensor / count / max(1LL, maxCap);
+    f.x[E28_AVG_NODE_DUR] = nodeDur / count; f.x[E28_MAX_NODE_DUR] = maxNodeDur;
+    return f;
+}
+
+
+
+// Generated by e28_fit_tree.py from legal first-batch features.
+// depth=3 min_leaf=10 margin=0.05
+struct E28RuleNode {
+    int feature; double threshold; int left; int right; int strategy;
+};
+static constexpr E28RuleNode e28RuleNodes[] = {
+    {0, 5.6864325300562939, 1, 2, -1},
+    {-1, 0, -1, -1, 0},
+    {37, 2.2004734518566282, 3, 6, -1},
+    {6, 0.98774394683685507, 4, 5, -1},
+    {-1, 0, -1, -1, 1},
+    {-1, 0, -1, -1, 2},
+    {2, 1.792481250360578, 7, 8, -1},
+    {-1, 0, -1, -1, 1},
+    {-1, 0, -1, -1, 2},
+};
+
+static int e28SelectStrategy(const E28Features &features) {
+    int at = 0;
+    while (e28RuleNodes[at].feature >= 0) {
+        const auto &node = e28RuleNodes[at];
+        at = features.x[node.feature] <= node.threshold ? node.left : node.right;
+    }
+    return e28RuleNodes[at].strategy;
+}
+
+
 int main() {
     ios::sync_with_stdio(false);
     cin.tie(nullptr);
@@ -3180,9 +3357,18 @@ int main() {
     std::cin >> t >> incoming;
     in.prefix.push_back(to_string(t));
     in.prefix.push_back(to_string(incoming));
+    // Empty arrival records are legal online prefix. Replay them unchanged,
+    // but base E28 features on the first batch that actually contains tasks.
+    while (incoming == 0) {
+        if (!(std::cin >> t >> incoming)) return 0;
+        in.prefix.push_back(to_string(t));
+        in.prefix.push_back(to_string(incoming));
+    }
 
     long long totalNodes = 0;
     long long totalDur = 0;
+    vector<E28TaskInfo> firstBatch;
+    firstBatch.reserve(incoming);
     for (int j = 0; j < incoming; ++j) {
         int id, n, m;
         std::cin >> id >> n >> m;
@@ -3190,20 +3376,31 @@ int main() {
         in.prefix.push_back(to_string(n));
         in.prefix.push_back(to_string(m));
         totalNodes += n;
+        vector<int> taskDur(n);
         for (int v = 0; v < n; ++v) {
             int d;
             std::cin >> d;
             totalDur += d;
+            taskDur[v] = d;
             in.prefix.push_back(to_string(d));
         }
+        vector<adaptive::Edge> taskEdges(m);
         for (int e = 0; e < m; ++e) {
             int u, v, s;
             std::cin >> u >> v >> s;
+            taskEdges[e] = {u - 1, v - 1, s};
             in.prefix.push_back(to_string(u));
             in.prefix.push_back(to_string(v));
             in.prefix.push_back(to_string(s));
         }
+        firstBatch.push_back(e28AnalyzeTask(n, taskDur, taskEdges, B));
     }
+    E28Features e28Features = e28MakeFeatures(N, K, B, caps, incoming, firstBatch);
+#ifdef E28_EMIT_FEATURES
+    cerr << fixed << setprecision(17) << "E28_FEATURES";
+    for (double x : e28Features.x) cerr << ' ' << x;
+    cerr << '\n';
+#endif
 
     bool allAtOnce = (t == 0 && incoming == N);
     offline::offlineBudgetMs = (totalNodes > 20000 || totalDur > 500000) ? 350 : 650;
@@ -3211,6 +3408,12 @@ int main() {
     if (allAtOnce) {
         return offline::offline_main(N, K, B);
     }
+
+#if E28_FORCE_MODE == 1
+    return rolling::rolling_main(N, K, B);
+#elif E28_FORCE_MODE == 2
+    return adaptive::adaptive_main(N, K, B);
+#endif
 
     // E23: exact/beam task-order and per-DAG concurrency portfolio for small
     // online single-GPU cases.  The rolling plan remains the safe fallback.
@@ -3232,6 +3435,17 @@ int main() {
     bool e19Adaptive = (double)maxCap / max(1LL, minCap) <= 1.1316652530392988 && B >= 4 && N >= 21;
     if (e19Adaptive) return adaptive::adaptive_main(N, K, B);
     if (K == 1 && (B == 2 || B == 3)) return adaptive::adaptive_main(N, K, B);
+
+#if E28_FORCE_MODE == 3
+    // E28 is deliberately downstream of E19/E21/E22/E23 and all existing
+    // fallbacks. It may only replace the final rolling/adaptive dispatch.
+    if (K > 1 && N >= 13 && N <= 200) {
+        int strategy = e28SelectStrategy(e28Features);
+        if (strategy == 1) return rolling::rolling_main(N, K, B);
+        if (strategy == 2) return adaptive::adaptive_main(N, K, B);
+    }
+#endif
+
     if (N <= 50) return rolling::rolling_main(N, K, B);
     if (N <= 100 && B >= 16) return rolling::rolling_main(N, K, B);
     if (N <= 200 && B >= 64) return rolling::rolling_main(N, K, B);

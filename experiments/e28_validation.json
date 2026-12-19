@@ -1,0 +1,193 @@
+{
+  "protected_files_checked": 147,
+  "protected_unchanged": true,
+  "base_algorithms_unchanged": true,
+  "base_algorithm_sha256": "f491473f374bcafd950b73619861f70fb81badff38246f5a2e4c9ef55545bcda",
+  "candidate_algorithm_sha256": "f491473f374bcafd950b73619861f70fb81badff38246f5a2e4c9ef55545bcda",
+  "gate_order_preserved": true,
+  "feature_parity": {
+    "seed": 20261226,
+    "cases": 12,
+    "feature_count": 42,
+    "max_abs_diff": 3.552713678800501e-15,
+    "current_identical_all": false,
+    "passed": true,
+    "rows": [
+      {
+        "index": 0,
+        "n": 41,
+        "first_arrival": 0,
+        "feature_max_abs_diff": 4.440892098500626e-16,
+        "current_identical": false
+      },
+      {
+        "index": 1,
+        "n": 16,
+        "first_arrival": 0,
+        "feature_max_abs_diff": 0.0,
+        "current_identical": true
+      },
+      {
+        "index": 2,
+        "n": 13,
+        "first_arrival": 0,
+        "feature_max_abs_diff": 0.0,
+        "current_identical": true
+      },
+      {
+        "index": 3,
+        "n": 88,
+        "first_arrival": 0,
+        "feature_max_abs_diff": 1.7763568394002505e-15,
+        "current_identical": true
+      },
+      {
+        "index": 4,
+        "n": 164,
+        "first_arrival": 0,
+        "feature_max_abs_diff": 0.0,
+        "current_identical": true
+      },
+      {
+        "index": 5,
+        "n": 33,
+        "first_arrival": 0,
+        "feature_max_abs_diff": 0.0,
+        "current_identical": false
+      },
+      {
+        "index": 6,
+        "n": 43,
+        "first_arrival": 0,
+        "feature_max_abs_diff": 4.440892098500626e-16,
+        "current_identical": false
+      },
+      {
+        "index": 7,
+        "n": 176,
+        "first_arrival": 0,
+        "feature_max_abs_diff": 8.881784197001252e-16,
+        "current_identical": true
+      },
+      {
+        "index": 8,
+        "n": 15,
+        "first_arrival": 0,
+        "feature_max_abs_diff": 0.0,
+        "current_identical": true
+      },
+      {
+        "index": 9,
+        "n": 14,
+        "first_arrival": 0,
+        "feature_max_abs_diff": 1.7763568394002505e-15,
+        "current_identical": true
+      },
+      {
+        "index": 10,
+        "n": 39,
+        "first_arrival": 0,
+        "feature_max_abs_diff": 8.881784197001252e-16,
+        "current_identical": true
+      },
+      {
+        "index": 11,
+        "n": 112,
+        "first_arrival": 0,
+        "feature_max_abs_diff": 3.552713678800501e-15,
+        "current_identical": true
+      }
+    ],
+    "current_exact_equivalence": {
+      "cases": 12,
+      "entries_identical": 11,
+      "note": "E27 rolling uses wall-clock deadlines; repeated runs of both fresh base and E28 current produced both 18484 and 19565 on case 43."
+    },
+    "current_equivalence_detail": "e28_current_equivalence.json"
+  },
+  "datasets": {
+    "train": {
+      "cases": 360,
+      "eligible": 360,
+      "invalid_by_strategy": {
+        "current": 0,
+        "rolling": 0,
+        "adaptive": 0
+      },
+      "over_1s_by_strategy": {
+        "current": 0,
+        "rolling": 0,
+        "adaptive": 0
+      },
+      "mean_relative_value": {
+        "current": 1.0,
+        "rolling": 1.0913937800781086,
+        "adaptive": 1.3315363288757234
+      }
+    },
+    "valid": {
+      "cases": 180,
+      "eligible": 180,
+      "invalid_by_strategy": {
+        "current": 0,
+        "rolling": 0,
+        "adaptive": 0
+      },
+      "over_1s_by_strategy": {
+        "current": 0,
+        "rolling": 0,
+        "adaptive": 0
+      },
+      "mean_relative_value": {
+        "current": 1.0,
+        "rolling": 1.0643208343743096,
+        "adaptive": 1.3273694435569672
+      }
+    }
+  },
+  "selected_rule": {
+    "max_depth": 3,
+    "min_leaf": 10,
+    "margin": 0.05,
+    "safety_gate": "N >= 51; N=13..50 preserves current dispatch"
+  },
+  "rule_depth": 3,
+  "rule": "if log_n <= 5.68643253006:\n  CURRENT\nelse:\n  if batch_tensor_over_sum_cap <= 2.20047345186:\n    if cap_cv <= 0.987743946837:\n      ROLLING\n    else:\n      ADAPTIVE\n  else:\n    if log_b <= 1.79248125036:\n      ROLLING\n    else:\n      ADAPTIVE",
+  "benchmark_overall": {
+    "cases": 1249,
+    "valid": 1249,
+    "invalid": 0,
+    "current_invalid": 0,
+    "scored": 1241,
+    "score_avg": 1.2276537187853451,
+    "current_score_avg": 1.2103332682912389,
+    "score_delta_vs_current_avg": 0.01732045049410611,
+    "relative_value_delta_vs_current_avg": 0.01366605592819647,
+    "win_tie_loss": {
+      "win": 69,
+      "tie": 1136,
+      "loss": 36
+    },
+    "below_published_baseline": 76,
+    "candidate_runtime_avg": 0.1702113497198242,
+    "candidate_runtime_max": 0.8232745999994222,
+    "current_runtime_max": 0.8228320000052918,
+    "runs_over_1s": 0
+  },
+  "control_score_deltas": {
+    "random_control": 0.0,
+    "tree_control": -0.0001962676962676957,
+    "mixed_control": -0.00012389858190893933,
+    "patterns_control": -2.406378989282408e-07
+  },
+  "meaningful_control_regression_limit": -0.0005,
+  "controls_ok": true,
+  "worst_runtime_seconds": 0.8232745999994222,
+  "worst_runtime_location": {
+    "group": "all_at_once_dense_n10_k8_b16.in",
+    "index": 6,
+    "strategy": "candidate"
+  },
+  "compile_flags_exact": true,
+  "all_gates_passed": true
+}

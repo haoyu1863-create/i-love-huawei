@@ -1,0 +1,87 @@
+{
+  "compile": [
+    "D:/huawei/w64devkit/w64devkit/bin/g++.exe",
+    "-std=c++17",
+    "-O2",
+    "-static",
+    "-DE28_FORCE_MODE=3",
+    "D:/huawei/e28_selector.cpp",
+    "-o",
+    "D:/huawei/e28_selector.exe"
+  ],
+  "force_mode": 3,
+  "source_sha256": "2a047e0fb55735822922adf349cc4358914272eedd2ec17be6cc569f57ef3a66",
+  "exe_sha256": "a3361f87f89b38bdaefa8e821dc6e7a293ecf079374d442600b28a92bba8955d",
+  "base_source": "E27_1_solution.cpp",
+  "base_source_sha256": "77d1eedcc188e104127eb6d3371c32dda87adad398d4ec669d7be907003343fd",
+  "files": {
+    "e28_selector.cpp": {
+      "bytes": 133487,
+      "sha256": "2a047e0fb55735822922adf349cc4358914272eedd2ec17be6cc569f57ef3a66"
+    },
+    "e28_rule.h": {
+      "bytes": 857,
+      "sha256": "6b93c0fa7e1a2beb5598836e22743dd31cf3ba5a984413614074c7c554617504"
+    },
+    "e28_selector.exe": {
+      "bytes": 2936150,
+      "sha256": "a3361f87f89b38bdaefa8e821dc6e7a293ecf079374d442600b28a92bba8955d"
+    },
+    "e28_current.exe": {
+      "bytes": 2934423,
+      "sha256": "3bf39b8520c34e0a37eb720aea08b6b0a4d8ebb82ff632cde3f5c8bcbd2bb9b6"
+    },
+    "e28_forced_rolling.exe": {
+      "bytes": 2841581,
+      "sha256": "5036ebd0e586c8a2aba6d6dda78d2290ed5de9d5c7ed7d3b66b3b045f3416ca3"
+    },
+    "e28_forced_adaptive.exe": {
+      "bytes": 2841581,
+      "sha256": "57dcfa36883e750519a5cfe773c7ab9054fc4c94f251557c8c5ebdca428b2b63"
+    },
+    "e28_features_probe.exe": {
+      "bytes": 2935602,
+      "sha256": "761fed7760aaff6722b2bf9db81e0b0d5a0345332d451367e738a175f824cb0e"
+    },
+    "e28_base_reference.exe": {
+      "bytes": 2925426,
+      "sha256": "31230189c0d7f9a0101757d896a88daf8a2d0c1c81092e9659881c7af5b9d45f"
+    },
+    "e28_train.py": {
+      "bytes": 11180,
+      "sha256": "69f28d43a831d8b0d4375508d90337a2514fe75deda9d7926a52bcdcba9cdf92"
+    },
+    "e28_fit_tree.py": {
+      "bytes": 7940,
+      "sha256": "bb839cecf2779e53ca10f6a82a85db8355c3bcee861485e2ef4b4f2c9911aed3"
+    },
+    "e28_fit_safe.py": {
+      "bytes": 2574,
+      "sha256": "c4ea46364d3a16ab3bddb203763aacbf34f6bee7a069a73a7f980106b99b8952"
+    },
+    "e28_bench.py": {
+      "bytes": 11355,
+      "sha256": "cd65973b3d3a00e87fb1057b04a04de707d7883780ef713a6677214d7fd25470"
+    },
+    "e28_run_benchmarks.py": {
+      "bytes": 1029,
+      "sha256": "ac6d814fa2ecf54f73bc8481b224fe01a3c2d152be00ed65c73914e1c58bfe1e"
+    },
+    "e28_combine.py": {
+      "bytes": 1028,
+      "sha256": "99b0a95ef8ed80043a0b1fcfa9f64275d19c15a6dbb121f567bbf14ff313d3a7"
+    },
+    "e28_validate.py": {
+      "bytes": 5058,
+      "sha256": "1badd7553d909c6c3875494cc87fe69c4e6797809819b0f55495c85efa032008"
+    },
+    "e28_report.py": {
+      "bytes": 4973,
+      "sha256": "83531235dec8f4b7a88f2acb89414ae2b438c1c38db6c895fabcc8d7a82905fb"
+    },
+    "e28_export_rule.py": {
+      "bytes": 1555,
+      "sha256": "8eac539f18297a61a1ef7359288a6c1792f54b10c50e2916a0d4da52b8ac981f"
+    }
+  }
+}
