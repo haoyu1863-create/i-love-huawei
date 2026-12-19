@@ -31,7 +31,7 @@
 | E24 | 小规模多 GPU 精确搜索 | `E24_solution.cpp`, `E24_small_bench.json` | 无稳定收益，暂不合入 |
 | E25 | 单 GPU 调度权重调优 | `e25_solution.cpp`, `e25_report.md` | 大型探针回退，暂不合入 |
 | E26 | 小规模多 GPU 束搜索调优 | `e26_*`, `E26_report.md` | 收益过小且有负例，暂不合入 |
-| E27 | 离线 Beam 搜索邻域调优 | `e27_*` | 进行中 |
+| E27 | 离线 Beam 搜索邻域调优 | `e27_best.cpp`, `E27_1_solution.cpp`, `e27_report.md` | 已融合，全到达/纯树全到达无回退 |
 
 ## 命名规则
 

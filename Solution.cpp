@@ -2363,6 +2363,7 @@ struct Config {
     int priority = 0, gpuMode = 0;
     bool freshFirst = false;
     double jitter = 0.0;
+    double gpuJitter = 0.0;
     uint64_t seed = 0;
     const vector<int> *hint = nullptr;
     const vector<int> *startHint = nullptr;
@@ -2393,7 +2394,8 @@ struct Simulation {
 };
 
 static Simulation simulate(const Problem &p, const Config &cfg, chrono::steady_clock::time_point deadline,
-                           const Schedule *prefix = nullptr, int prefixEnd = 0) {
+                           const Schedule *prefix = nullptr, int prefixEnd = 0,
+                           const vector<unsigned char> *freeTasks = nullptr) {
     Simulation result;
     int total = (int)p.nodes.size();
     Schedule &s = result.schedule;
@@ -2402,7 +2404,8 @@ static Simulation simulate(const Problem &p, const Config &cfg, chrono::steady_c
     vector<int> prefixTimes;
     if (prefix) {
         for (int i = 0; i < total; ++i) {
-            if (prefix->start[i] <= prefixEnd) prefixTimes.push_back(prefix->start[i]);
+            bool destroyed = freeTasks && (*freeTasks)[p.nodes[i].task];
+            if (!destroyed && prefix->start[i] <= prefixEnd) prefixTimes.push_back(prefix->start[i]);
         }
         sort(prefixTimes.begin(), prefixTimes.end());
         prefixTimes.erase(unique(prefixTimes.begin(), prefixTimes.end()), prefixTimes.end());
@@ -2501,6 +2504,11 @@ static Simulation simulate(const Problem &p, const Config &cfg, chrono::steady_c
                     break;
                 default: score = sameCount * 1e12L - cross * 1e6L + work * 1e3L; break;
             }
+            if (cfg.gpuJitter != 0.0) {
+                ld scale = max(1.0L, fabsl(score));
+                score += randomSigned(cfg.seed ^ 0x94d049bb133111ebULL, g) *
+                         (ld)cfg.gpuJitter * scale;
+            }
             if (score < bestScore) {
                 bestScore = score;
                 bestGpu = g;
@@ -2546,6 +2554,24 @@ static Simulation simulate(const Problem &p, const Config &cfg, chrono::steady_c
         return true;
     };
 
+    auto launchReadyFree = [&](bool onlyDestroyed) {
+        sort(ready.begin(), ready.end(), better);
+        vector<int> deferred;
+        for (int i : ready) {
+            if (state[i] != 1) continue;
+            if (onlyDestroyed && (!freeTasks || !(*freeTasks)[p.nodes[i].task])) {
+                deferred.push_back(i);
+                continue;
+            }
+            int g = chooseGPU(i);
+            if (g < 0 || !launchNode(i, g)) {
+                deferred.push_back(i);
+                continue;
+            }
+        }
+        ready.swap(deferred);
+    };
+
     while (scheduled < total) {
         if (chrono::steady_clock::now() >= deadline) return result;
         while (!finishes.empty() && finishes.top().first <= now) {
@@ -2568,7 +2594,8 @@ static Simulation simulate(const Problem &p, const Config &cfg, chrono::steady_c
                 ++prefixPos;
                 vector<int> forced;
                 for (int i = 0; i < total; ++i) {
-                    if (prefix->start[i] == now) forced.push_back(i);
+                    bool destroyed = freeTasks && (*freeTasks)[p.nodes[i].task];
+                    if (!destroyed && prefix->start[i] == now) forced.push_back(i);
                 }
                 sort(forced.begin(), forced.end(), [&](int a, int b) {
                     if (p.nodes[a].task != p.nodes[b].task) return p.nodes[a].task < p.nodes[b].task;
@@ -2579,18 +2606,9 @@ static Simulation simulate(const Problem &p, const Config &cfg, chrono::steady_c
                 }
                 ready.erase(remove_if(ready.begin(), ready.end(), [&](int i) { return state[i] != 1; }), ready.end());
             }
+            if (freeTasks) launchReadyFree(true);
         } else {
-            sort(ready.begin(), ready.end(), better);
-            vector<int> deferred;
-            for (int i : ready) {
-                if (state[i] != 1) continue;
-                int g = chooseGPU(i);
-                if (g < 0 || !launchNode(i, g)) {
-                    deferred.push_back(i);
-                    continue;
-                }
-            }
-            ready.swap(deferred);
+            launchReadyFree(false);
         }
         while (!releases.empty() && releases.top().time <= now) {
             Release r = releases.top();
@@ -2814,6 +2832,29 @@ static int envInt(const char *name, int fallback) {
     try { return stoi(s); } catch (...) { return fallback; }
 }
 
+static double envDouble(const char *name, double fallback) {
+    const char *s = getenv(name);
+    if (!s || !*s) return fallback;
+    try { return stod(s); } catch (...) { return fallback; }
+}
+
+static int e27HorizonMode = 0;
+static int e27HorizonPercentStep = 5;
+static int e27HorizonMax = 0;
+static int e27HorizonPick = 0;
+static int e27PriorityMode = 0;
+static int e27GpuMode = 0;
+static int e27FreshMode = 0;
+static int e27JitterMode = 0;
+static double e27GpuJitter = 0.0;
+static int e27ParentMode = 0;
+static int e27BeamDiversity = 0;
+static int e27EqualPerValue = 2;
+static int e27GpuSignatureCap = 0;
+static int e27DestroyEvery = 0;
+static int e27DestroyCount = 1;
+static int e27DestroyMode = 1;
+
 static ll scheduleLowerBound(const Problem &p) {
     ll sum = 0, mx = 0;
     for (const Task &t : p.tasks) {
@@ -2825,21 +2866,55 @@ static ll scheduleLowerBound(const Problem &p) {
 
 static vector<int> horizonCandidates(const Schedule &s) {
     vector<int> times;
-    for (int x : s.start) if (x > 1 && x < s.makespan) times.push_back(x);
-    sort(times.begin(), times.end());
-    times.erase(unique(times.begin(), times.end()), times.end());
-    for (int pct = 5; pct < 100; pct += 5) {
+    if (e27HorizonMode != 2) {
+        for (int x : s.start) {
+            if (x > 1 && x < s.makespan) times.push_back(x);
+            if (e27HorizonMode == 4 && x - 1 > 1 && x - 1 < s.makespan) times.push_back(x - 1);
+        }
+    }
+    int step = max(1, e27HorizonPercentStep);
+    for (int pct = step; pct < 100; pct += step) {
         int x = (int)((ll)s.makespan * pct / 100);
         if (x > 1 && x < s.makespan) times.push_back(x);
     }
     sort(times.begin(), times.end());
     times.erase(unique(times.begin(), times.end()), times.end());
+    if (e27HorizonMode == 3 && e27HorizonMax > 0 && (int)times.size() > e27HorizonMax) {
+        vector<int> thin;
+        int n = (int)times.size(), cap = e27HorizonMax;
+        thin.reserve(cap);
+        for (int i = 0; i < cap; ++i) {
+            int at = cap == 1 ? n / 2 : (int)((ll)i * (n - 1) / (cap - 1));
+            thin.push_back(times[at]);
+        }
+        times.swap(thin);
+    }
     return times;
 }
 
+static uint64_t scheduleGpuSignature(const Schedule &s) {
+    uint64_t h = 0x123456789abcdef0ULL;
+    for (int g : s.gpu) h = mix64(h ^ (uint64_t)(g + 1));
+    return h;
+}
+
 static void addToBeam(vector<Schedule> &beam, const Schedule &cand, size_t width) {
-    if (beam.size() >= width && cand.value >= beam.back().value) return;
-    for (const Schedule &s : beam) if (s.value == cand.value) return;
+    if (e27BeamDiversity == 0) {
+        if (beam.size() >= width && cand.value >= beam.back().value) return;
+        for (const Schedule &s : beam) if (s.value == cand.value) return;
+    } else {
+        if (beam.size() >= width && cand.value > beam.back().value) return;
+        int equalValues = 0, sameGpu = 0;
+        uint64_t signature = scheduleGpuSignature(cand);
+        for (const Schedule &s : beam) {
+            if (s.value != cand.value) continue;
+            ++equalValues;
+            if (s.start == cand.start && s.gpu == cand.gpu) return;
+            if (e27GpuSignatureCap > 0 && scheduleGpuSignature(s) == signature) ++sameGpu;
+        }
+        if (equalValues >= e27EqualPerValue) return;
+        if (e27GpuSignatureCap > 0 && sameGpu >= e27GpuSignatureCap) return;
+    }
     beam.push_back(cand);
     sort(beam.begin(), beam.end(), [](const Schedule &a, const Schedule &b) {
         return a.value < b.value;
@@ -2860,7 +2935,7 @@ int offline_main(int N, int K_, int B_) {
         cout << 0 << '\n';
         return 0;
     }
-    int budgetMs = min(800, max(1, offlineBudgetMs));
+    int budgetMs = min(800, max(1, envInt("E27_BUDGET_MS", offlineBudgetMs < 400 ? offlineBudgetMs : 675)));
     auto deadline = started + chrono::milliseconds(budgetMs);
     const ll lowerBound = scheduleLowerBound(p);
     Schedule best;
@@ -2879,13 +2954,14 @@ int offline_main(int N, int K_, int B_) {
     int attempts = max(0, envInt("OFFLINE_AGENT_ATTEMPTS", defaultAttempts));
     if (offlineAttemptOverride >= 0) attempts = offlineAttemptOverride;
 
-    const size_t beamWidth = (size_t)max(1, envInt("ADV_BEAM_WIDTH", 16));
+    size_t beamWidth = 16;
     vector<Schedule> beam;
     auto consider = [&](Simulation &&cand, bool keepInBeam) {
         if (!cand.ok) return;
         if (!keepInBeam && cand.schedule.value >= best.value) return;
-        if (keepInBeam && cand.schedule.value >= best.value && beam.size() >= beamWidth &&
-            cand.schedule.value >= beam.back().value) return;
+        if (keepInBeam && beam.size() >= beamWidth &&
+            (e27BeamDiversity == 0 ? cand.schedule.value >= beam.back().value
+                                   : cand.schedule.value > beam.back().value)) return;
         if (!validateSchedule(p, cand.schedule)) return;
         if (cand.schedule.value < best.value) {
             best = cand.schedule;
@@ -2935,6 +3011,131 @@ int offline_main(int N, int K_, int B_) {
         } else {
             int horizon = horizons[(size_t)(it * 13 + bi * 5) % horizons.size()];
             consider(simulate(p, cfg, deadline, &parent, horizon), true);
+        }
+    }
+
+    // E27 keeps the original neighborhood as a full first phase, then spends a
+    // bounded extra budget on a more diverse rolling-horizon neighborhood.
+    int extraMs = max(0, envInt("E27_EXTRA_MS", total <= 20000 ? 175 : 0));
+    int finalBudgetMs = min(850, budgetMs + extraMs);
+    if (total > 4000) finalBudgetMs = min(finalBudgetMs, 800);
+    auto extraDeadline = started + chrono::milliseconds(finalBudgetMs);
+    if (extraMs > 0 && haveBest && best.value > lowerBound &&
+        chrono::steady_clock::now() < extraDeadline) {
+        e27HorizonMode = max(0, min(4, envInt("E27_HORIZON_MODE", 4)));
+        e27HorizonPercentStep = max(1, envInt("E27_HORIZON_PERCENT_STEP", 5));
+        e27HorizonMax = max(0, envInt("E27_HORIZON_MAX", 0));
+        e27HorizonPick = max(0, min(3, envInt("E27_HORIZON_PICK", 0)));
+        e27PriorityMode = max(0, min(4, envInt("E27_PRIORITY_MODE", 4)));
+        e27GpuMode = max(0, min(3, envInt("E27_GPU_MODE", 2)));
+        e27FreshMode = max(0, min(3, envInt("E27_FRESH_MODE", 0)));
+        e27JitterMode = max(0, min(4, envInt("E27_JITTER_MODE", 2)));
+        e27GpuJitter = max(0.0, envDouble("E27_GPU_JITTER", 0.005));
+        e27ParentMode = max(0, min(4, envInt("E27_PARENT_MODE", 2)));
+        e27BeamDiversity = max(0, min(1, envInt("E27_BEAM_DIVERSITY", 1)));
+        e27EqualPerValue = max(1, envInt("E27_EQUAL_PER_VALUE", 3));
+        e27GpuSignatureCap = max(0, envInt("E27_GPU_SIGNATURE_CAP", 0));
+        e27DestroyEvery = max(0, envInt("E27_DESTROY_EVERY", 0));
+        e27DestroyCount = max(1, envInt("E27_DESTROY_COUNT", 1));
+        e27DestroyMode = max(1, min(6, envInt("E27_DESTROY_MODE", 1)));
+        beamWidth = (size_t)max(1, envInt("E27_BEAM_WIDTH", 24));
+        if (beam.size() > beamWidth) beam.resize(beamWidth);
+        int extraAttempts = total <= 6000 ? max(0, envInt("E27_EXTRA_ITERS", 10000)) :
+                           (total <= 20000 && p.k >= 8 ? max(0, envInt("E27_EXTRA_ITERS", 500)) : 0);
+        vector<unsigned char> freeTasks(p.n, 0);
+        vector<int> destroyOrder(p.n);
+        iota(destroyOrder.begin(), destroyOrder.end(), 0);
+        for (int it = 0; it < extraAttempts && haveBest && best.value > lowerBound &&
+             chrono::steady_clock::now() < extraDeadline; ++it) {
+            if (beam.empty()) break;
+            size_t bi = 0;
+            switch (e27ParentMode) {
+                case 1: bi = (size_t)it % beam.size(); break;
+                case 2: bi = it % 3 == 0 ? 0 : (size_t)(it * 7) % beam.size(); break;
+                case 3: bi = (size_t)(mix64((uint64_t)it + 0x123456789ULL) % beam.size()); break;
+                case 4: {
+                    size_t pos = (size_t)it % beam.size();
+                    bi = ((it / (int)beam.size()) & 1) ? beam.size() - 1 - pos : pos;
+                    break;
+                }
+                default: bi = (it % 5 == 0) ? 0 : (size_t)(it * 7) % beam.size(); break;
+            }
+            const Schedule &parent = beam[bi];
+            vector<int> horizons = horizonCandidates(parent);
+            Config cfg;
+            switch (e27PriorityMode) {
+                case 1: {
+                    static constexpr int seq[] = {0, 1, 2, 3, 4, 5, 6, 8, 7, 9};
+                    cfg.priority = seq[(size_t)(it + bi) % 10];
+                    break;
+                }
+                case 2: cfg.priority = it % 4 == 3 ? 7 : (int)((it * 3 + bi) % 9); break;
+                case 3: cfg.priority = it % 3 == 0 ? 2 : (it % 3 == 1 ? 0 : 3); break;
+                case 4: cfg.priority = it % 2 ? 8 : (int)((it * 5 + bi) % 8); break;
+                default: cfg.priority = it % 10; break;
+            }
+            switch (e27GpuMode) {
+                case 1: cfg.gpuMode = (it * 5 + (int)bi * 3) % 11; break;
+                case 2: cfg.gpuMode = (it + (int)bi) % 11; break;
+                case 3: cfg.gpuMode = it % 9; break;
+                default: cfg.gpuMode = (it * 7 + (int)bi) % 11; break;
+            }
+            switch (e27FreshMode) {
+                case 1: cfg.freshFirst = false; break;
+                case 2: cfg.freshFirst = it % 2 == 0; break;
+                case 3: cfg.freshFirst = it % 3 == 0; break;
+                default: cfg.freshFirst = ((it / 3) + (int)bi) % 2 == 0; break;
+            }
+            switch (e27JitterMode) {
+                case 1: cfg.jitter = 0.005 + (double)(mix64((uint64_t)it) % 16) / 1000.0; break;
+                case 2: cfg.jitter = 0.01 + (double)(mix64((uint64_t)it) % 21) / 100.0; break;
+                case 3: cfg.jitter = 0.03 + (double)(mix64((uint64_t)it) % 31) / 100.0; break;
+                case 4: cfg.jitter = 0.0; break;
+                default: cfg.jitter = cfg.priority == 8 ? 0.0 :
+                    0.02 + (double)(mix64((uint64_t)it) % 30) / 100.0; break;
+            }
+            cfg.gpuJitter = e27GpuJitter;
+            cfg.seed = mix64(0x6a09e667f3bcc909ULL * (uint64_t)(it + 1));
+            cfg.hint = &parent.gpu;
+            cfg.startHint = &parent.start;
+            bool wholeDestroy = e27DestroyMode >= 4;
+            bool doDestroy = e27DestroyEvery > 0 && (it + 1) % e27DestroyEvery == 0 &&
+                             p.n > 1 && (wholeDestroy || !horizons.empty());
+            int horizon = 0;
+            if (!horizons.empty()) {
+                size_t hi = 0;
+                switch (e27HorizonPick) {
+                    case 1: hi = (size_t)it % horizons.size(); break;
+                    case 2: hi = (size_t)(mix64((uint64_t)it + 0xabcdefULL) % horizons.size()); break;
+                    case 3: hi = (size_t)bi % horizons.size(); break;
+                    default: hi = (size_t)(it * 13 + bi * 5) % horizons.size(); break;
+                }
+                horizon = horizons[hi];
+            }
+            if (doDestroy) {
+                fill(freeTasks.begin(), freeTasks.end(), 0);
+                sort(destroyOrder.begin(), destroyOrder.end(), [&](int a, int b) {
+                    if (e27DestroyMode == 1 || e27DestroyMode == 4) {
+                        uint64_t ka = mix64(cfg.seed ^ (0xd1b54a32d192ed03ULL * (uint64_t)(a + 1)));
+                        uint64_t kb = mix64(cfg.seed ^ (0xd1b54a32d192ed03ULL * (uint64_t)(b + 1)));
+                        return ka != kb ? ka < kb : a < b;
+                    }
+                    if (e27DestroyMode == 2 || e27DestroyMode == 5) {
+                        return p.tasks[a].sumDur != p.tasks[b].sumDur ?
+                               p.tasks[a].sumDur > p.tasks[b].sumDur : a < b;
+                    }
+                    return p.tasks[a].totalTensor != p.tasks[b].totalTensor ?
+                           p.tasks[a].totalTensor > p.tasks[b].totalTensor : a < b;
+                });
+                int count = min(p.n, e27DestroyCount);
+                for (int i = 0; i < count; ++i) freeTasks[destroyOrder[i]] = 1;
+                int prefixEnd = wholeDestroy ? parent.makespan : horizon;
+                consider(simulate(p, cfg, extraDeadline, &parent, prefixEnd, &freeTasks), true);
+            } else if (horizons.empty() || it % 11 == 10) {
+                consider(simulate(p, cfg, extraDeadline), true);
+            } else {
+                consider(simulate(p, cfg, extraDeadline, &parent, horizon), true);
+            }
         }
     }
 

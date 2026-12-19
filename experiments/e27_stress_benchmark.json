@@ -1,0 +1,187 @@
+{
+  "candidate": "e27_best.exe",
+  "current": "e27_base.exe",
+  "env": {},
+  "compare_current": true,
+  "summary": {
+    "cases": 7,
+    "valid": 7,
+    "invalid": 0,
+    "scored": 0,
+    "score_avg": null,
+    "score_delta_vs_current_avg": null,
+    "relative_value_delta_vs_current_avg": 0.0,
+    "win_tie_loss": {
+      "win": 0,
+      "tie": 0,
+      "loss": 0
+    },
+    "below_published_baseline": 0,
+    "runtime_avg": 0.2904593000047108,
+    "runtime_max": 0.824564200011082,
+    "candidate_over_1s": 0
+  },
+  "rows": [
+    {
+      "name": "dense_n10_k8_b16.in",
+      "tasks": 10,
+      "gpus": 8,
+      "concurrency": 16,
+      "kernels": 5000,
+      "edges": 10000,
+      "candidate": {
+        "valid": true,
+        "errors": [],
+        "value": 389,
+        "seconds": 0.824564200011082,
+        "stderr": ""
+      },
+      "candidate_valid": true,
+      "candidate_errors": [],
+      "candidate_seconds": 0.824564200011082,
+      "current_valid": true,
+      "current_value": 389,
+      "current_seconds": 0.6723733999970136,
+      "current_errors": [],
+      "relative_value_delta_vs_current": 0.0
+    },
+    {
+      "name": "dense_200_64_128.in",
+      "tasks": 200,
+      "gpus": 64,
+      "concurrency": 128,
+      "kernels": 32000,
+      "edges": 200000,
+      "candidate": {
+        "valid": true,
+        "errors": [],
+        "value": 7495,
+        "seconds": 0.2177914000058081,
+        "stderr": ""
+      },
+      "candidate_valid": true,
+      "candidate_errors": [],
+      "candidate_seconds": 0.2177914000058081,
+      "current_valid": true,
+      "current_value": 7495,
+      "current_seconds": 0.21923810000589583,
+      "current_errors": [],
+      "relative_value_delta_vs_current": 0.0
+    },
+    {
+      "name": "roll_opt_dense_200_2_64.in",
+      "tasks": 200,
+      "gpus": 2,
+      "concurrency": 64,
+      "kernels": 32000,
+      "edges": 200000,
+      "candidate": {
+        "valid": true,
+        "errors": [],
+        "value": 99212,
+        "seconds": 0.16399380000075325,
+        "stderr": ""
+      },
+      "candidate_valid": true,
+      "candidate_errors": [],
+      "candidate_seconds": 0.16399380000075325,
+      "current_valid": true,
+      "current_value": 99212,
+      "current_seconds": 0.15908859999035485,
+      "current_errors": [],
+      "relative_value_delta_vs_current": 0.0
+    },
+    {
+      "name": "roll_opt_dense_100_8_16.in",
+      "tasks": 100,
+      "gpus": 8,
+      "concurrency": 16,
+      "kernels": 30000,
+      "edges": 100000,
+      "candidate": {
+        "valid": true,
+        "errors": [],
+        "value": 23194,
+        "seconds": 0.22035660000983626,
+        "stderr": ""
+      },
+      "candidate_valid": true,
+      "candidate_errors": [],
+      "candidate_seconds": 0.22035660000983626,
+      "current_valid": true,
+      "current_value": 23194,
+      "current_seconds": 0.22112029998970684,
+      "current_errors": [],
+      "relative_value_delta_vs_current": 0.0
+    },
+    {
+      "name": "rollperf_n2000_k64.in",
+      "tasks": 2000,
+      "gpus": 64,
+      "concurrency": 128,
+      "kernels": 32000,
+      "edges": 240000,
+      "candidate": {
+        "valid": true,
+        "errors": [],
+        "value": 30608,
+        "seconds": 0.2330657999991672,
+        "stderr": ""
+      },
+      "candidate_valid": true,
+      "candidate_errors": [],
+      "candidate_seconds": 0.2330657999991672,
+      "current_valid": true,
+      "current_value": 30608,
+      "current_seconds": 0.23628199999802746,
+      "current_errors": [],
+      "relative_value_delta_vs_current": 0.0
+    },
+    {
+      "name": "rollperf_n2000_k8.in",
+      "tasks": 2000,
+      "gpus": 8,
+      "concurrency": 128,
+      "kernels": 32000,
+      "edges": 240000,
+      "candidate": {
+        "valid": true,
+        "errors": [],
+        "value": 61570,
+        "seconds": 0.23162370000500232,
+        "stderr": ""
+      },
+      "candidate_valid": true,
+      "candidate_errors": [],
+      "candidate_seconds": 0.23162370000500232,
+      "current_valid": true,
+      "current_value": 61570,
+      "current_seconds": 0.23240019999502692,
+      "current_errors": [],
+      "relative_value_delta_vs_current": 0.0
+    },
+    {
+      "name": "stress_k64.in",
+      "tasks": 2000,
+      "gpus": 64,
+      "concurrency": 128,
+      "kernels": 32000,
+      "edges": 37082,
+      "candidate": {
+        "valid": true,
+        "errors": [],
+        "value": 134820,
+        "seconds": 0.14181960000132676,
+        "stderr": ""
+      },
+      "candidate_valid": true,
+      "candidate_errors": [],
+      "candidate_seconds": 0.14181960000132676,
+      "current_valid": true,
+      "current_value": 134820,
+      "current_seconds": 0.14564769998833071,
+      "current_errors": [],
+      "relative_value_delta_vs_current": 0.0
+    }
+  ]
+}

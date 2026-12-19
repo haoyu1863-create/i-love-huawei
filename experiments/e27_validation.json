@@ -1,0 +1,95 @@
+{
+  "protected_hashes_before": {
+    "Solution.cpp": "6481d0679edb9fe6e8fd9159b015aa9699bc0dabc73ed6b8a5be3d6d926bdcd0",
+    "E23_1_solution.cpp": "6481d0679edb9fe6e8fd9159b015aa9699bc0dabc73ed6b8a5be3d6d926bdcd0",
+    "Solution.exe": "ee4f6d8323707c354052487c38a72bb707e3a3a57d545e4071c06e9de2655d6e",
+    "E23_1_solution.exe": "8ee606b66d3718fda896b2172bcb40dfb3f40771aae17981d4bf4bed2fcca7dd",
+    "judge.py": "33a92c4ca14b56b37425dc74d4211b8fc36db3cd20683b34a0ffab3bd2697fae",
+    "huawei_kernel_scheduler.zip": "8986b0c3abd74647139d88bf47b095efc3c0f98817eb204601631a969330f768",
+    "E26_report.md": "1d64398bbfdd7c221d50ae9555f376e74cd563c6135368191b83f9845b0b6e80",
+    "e26_w24d2x0.cpp": "0f316d1b57e045359753c3100fd270541a18250b1a497827a7aea967fbf3feff"
+  },
+  "protected_hashes_after": {
+    "Solution.cpp": "6481d0679edb9fe6e8fd9159b015aa9699bc0dabc73ed6b8a5be3d6d926bdcd0",
+    "E23_1_solution.cpp": "6481d0679edb9fe6e8fd9159b015aa9699bc0dabc73ed6b8a5be3d6d926bdcd0",
+    "Solution.exe": "ee4f6d8323707c354052487c38a72bb707e3a3a57d545e4071c06e9de2655d6e",
+    "E23_1_solution.exe": "8ee606b66d3718fda896b2172bcb40dfb3f40771aae17981d4bf4bed2fcca7dd",
+    "judge.py": "33a92c4ca14b56b37425dc74d4211b8fc36db3cd20683b34a0ffab3bd2697fae",
+    "huawei_kernel_scheduler.zip": "8986b0c3abd74647139d88bf47b095efc3c0f98817eb204601631a969330f768",
+    "E26_report.md": "1d64398bbfdd7c221d50ae9555f376e74cd563c6135368191b83f9845b0b6e80",
+    "e26_w24d2x0.cpp": "0f316d1b57e045359753c3100fd270541a18250b1a497827a7aea967fbf3feff"
+  },
+  "protected_unchanged": true,
+  "safety_code_sha256": {
+    "validateSchedule": "9f21997503e8ab2139bd89f521f4fc7f05e34bed98afe2b0f9064be326fa616b",
+    "conservativeSchedule": "d9c4e6d4d164ee3d31fe16fa5eb88f2855c8d7cb1300005bf306165d30f31ffc",
+    "baselineLikeSchedule": "520e9a95a7c64bd3f836bd9f1bc17e46e45e73f503201c489d66c3140703453a",
+    "serialSchedule": "d019922ca0c0c97b8f1e14095ac6ff200d2f2c8c31848681c589ea114770987c"
+  },
+  "safety_code_unchanged": true,
+  "compile_flags_exact": true,
+  "benchmark_gates": {
+    "e27_full_benchmark.json": {
+      "cases": 451,
+      "valid": 451,
+      "invalid": 0,
+      "scored": 448,
+      "score_avg": 1.2939712830307806,
+      "score_delta_vs_current_avg": 0.0013071148958663816,
+      "relative_value_delta_vs_current_avg": 0.002081836270579053,
+      "win_tie_loss": {
+        "win": 134,
+        "tie": 314,
+        "loss": 0
+      },
+      "below_published_baseline": 0,
+      "runtime_avg": 0.33183828470055937,
+      "runtime_max": 0.8706242000043858,
+      "candidate_over_1s": 0
+    },
+    "e27_fresh_20261220.json": {
+      "cases": 451,
+      "valid": 451,
+      "invalid": 0,
+      "scored": 449,
+      "score_avg": 1.3006880588297087,
+      "score_delta_vs_current_avg": 0.0014349061004675322,
+      "relative_value_delta_vs_current_avg": 0.0023766611288871292,
+      "win_tie_loss": {
+        "win": 155,
+        "tie": 294,
+        "loss": 0
+      },
+      "below_published_baseline": 0,
+      "runtime_avg": 0.3505534201775504,
+      "runtime_max": 0.8717955000029178,
+      "candidate_over_1s": 0
+    },
+    "e27_stress_benchmark.json": {
+      "cases": 7,
+      "valid": 7,
+      "invalid": 0,
+      "scored": 0,
+      "score_avg": null,
+      "score_delta_vs_current_avg": null,
+      "relative_value_delta_vs_current_avg": 0.0,
+      "win_tie_loss": {
+        "win": 0,
+        "tie": 0,
+        "loss": 0
+      },
+      "below_published_baseline": 0,
+      "runtime_avg": 0.2904593000047108,
+      "runtime_max": 0.824564200011082,
+      "candidate_over_1s": 0
+    }
+  },
+  "worst_runtime_seconds": 0.8717955000029178,
+  "worst_runtime_location": {
+    "file": "e27_fresh_20261220.json",
+    "group": "fresh_tree_all_at_once",
+    "index": 67,
+    "name": null
+  },
+  "all_gates_passed": true
+}
